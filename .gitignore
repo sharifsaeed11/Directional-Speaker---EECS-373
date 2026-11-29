@@ -12,11 +12,11 @@ libs/
 
 # Eclipse IDE for ModusToolbox files
 .metadata/
-# .cyignore
-# .settings/
-# .cproject
-# .project
-# .mtbLaunchConfigs/
+.cyignore
+.settings/
+.cproject
+.project
+.mtbLaunchConfigs/
 
 # ModusToolbox Configurator generated code
 GeneratedSource/
@@ -30,10 +30,6 @@ Release/
 # Visual Studio Code
 openocd.tcl
 .vscode/
-!.vscode/settings.json
-!.vscode/tasks.json
-!.vscode/launch.json
-!.vscode/extensions.json
 
 # IAR Embedded Workbench files
 
