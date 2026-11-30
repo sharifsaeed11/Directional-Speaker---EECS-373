@@ -1,0 +1,3 @@
+# The setup scripts only work with these line endings.
+*.sh  text eol=lf
+*.cmd text eol=crlf

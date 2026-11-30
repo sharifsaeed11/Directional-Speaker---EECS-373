@@ -6,7 +6,9 @@ This is a minimal starter application template for XMC&trade; MCU devices.
 
 Requires ModusToolbox&trade; 3.8 or newer (the board configuration was saved with 3.8). Keep the project in a path without spaces.
 
-On Windows, run these in **modus-shell**; on macOS and Linux, use a terminal. From the `speaker` folder:
+**Quick setup:** on Windows, double-click `setup.cmd` in the top-level folder. On macOS and Linux, run `bash setup.sh` there. Run it again after moving to another computer.
+
+To do the steps by hand instead, use **modus-shell** on Windows, or a terminal on macOS and Linux. From the `speaker` folder:
 
 1. `make getlibs` downloads the libraries into `../mtb_shared` (needs internet access).
 2. `make build` compiles the application.
