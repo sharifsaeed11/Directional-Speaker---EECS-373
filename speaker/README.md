@@ -2,6 +2,19 @@
 
 This is a minimal starter application template for XMC&trade; MCU devices.
 
+## Setting up this project on a new computer
+
+Requires ModusToolbox&trade; 3.8 or newer (the board configuration was saved with 3.8). Keep the project in a path without spaces.
+
+On Windows, run these in **modus-shell**; on macOS and Linux, use a terminal. From the `speaker` folder:
+
+1. `make getlibs` downloads the libraries into `../mtb_shared` (needs internet access).
+2. `make build` compiles the application.
+3. `make vscode` (VS Code users only) creates the local editor and debug settings. Then open `mtb-example-xmc-empty-app.code-workspace`.
+4. `make program` flashes the board.
+
+If `make` reports that it cannot find the tools folder, set the `CY_TOOLS_PATHS` environment variable to your `tools_X.Y` folder, using forward slashes. Don't edit the Makefile for this. The same variable picks a specific version if several are installed.
+
 ## Requirements
 
 - [ModusToolbox&trade; software](https://www.infineon.com/modustoolbox) v3.0

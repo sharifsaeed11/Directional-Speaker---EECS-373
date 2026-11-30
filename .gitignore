@@ -21,6 +21,16 @@ libs/
 # ModusToolbox Configurator generated code
 GeneratedSource/
 
+# Shared libraries, downloaded on each computer by "make getlibs"
+mtb_shared/
+
+# Machine-specific generated files (contain absolute paths)
+.mtbqueryapi
+.ninja_log
+.ninja_deps
+.cache/
+compile_commands.json
+
 # ModusToolbox build system output
 build/
 Debug/
