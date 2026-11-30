@@ -7,7 +7,9 @@
 fail() {
     echo
     echo "ERROR: $1"
-    exit 1
+    # "exit" would run the login shell's logout script, which clears the screen
+    # and hides the error. "exec false" ends with a failure without doing that.
+    exec false
 }
 
 cd "$(dirname "$0")/speaker" || fail "Cannot find the speaker folder next to this script."

@@ -69,7 +69,7 @@ void lcd_set_cursor(uint8_t row, uint8_t column)
 }
 
 /* Used to demo the LCD screen working with the encoder. */
-int main(void)
+int lcd_screen_ex(void)
 {
     // === GUI Config START ===
     cy_rslt_t result = cybsp_init();

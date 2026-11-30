@@ -30,6 +30,8 @@ mtb_shared/
 .ninja_deps
 .cache/
 compile_commands.json
+# Recreated on each computer by "make vscode"
+*.code-workspace
 
 # ModusToolbox build system output
 build/

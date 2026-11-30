@@ -47,6 +47,7 @@
 #include "audio.h"
 #include "xmc_ccu4.h"
 #include "xmc_ccu8.h"
+#include "xmc_dma.h"
 #include <stdio.h>
 
 #include "readwav.h"
