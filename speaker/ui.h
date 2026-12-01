@@ -3,11 +3,6 @@
 
 #define MAX_FILES 100
 
-// Global Variables (May not need in header file)
-// extern const char * titles[MAX_FILES];
-// extern int num_files;
-// extern int active_file;
-
 // R: An array of audio titles and the number of audio files (count).
 // M: Global Variables: titles and num_files
 // E: Returns 1 if there are no audio files in the array (count == 0),
@@ -23,8 +18,12 @@ int ui_start_up(const char * const audio_titles[], const int count);
 //    If encoder pos = 5 != last page, do down a page.
 void ui_scroll(Encoder * encoder);
 
-// R: 
-int select_audio_file(const Encoder * encoder);
+// R: Encoder
+// M: Global Variable: active_file
+// E: Select or deselect a current file.
+//    Return the index of the selected or deselected file in the
+//    titles array.
+int ui_select(Encoder * encoder);
 
 // E: An example function used for testing the functionality of the UI library.
 void ui_ex();

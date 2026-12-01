@@ -128,9 +128,11 @@ void ui_scroll(Encoder * encoder) {
             encoder->pos = 2; // Stay on first entry.
 
         // Case: Scroll Down on Last Page
-        } else if(encoder->pos == 5 && displayed_page == num_pages) {
-            encoder->pos = 4; // Stay on last entry.
+        } else if(displayed_page == num_pages && encoder->pos > (num_files % 4) + 1) {
+            encoder->pos = (num_files % 4) + 1;
         }
+
+        
 
         lcd_set_cursor(encoder->pos - 1, 0);
         lcd_print(">");
@@ -139,6 +141,32 @@ void ui_scroll(Encoder * encoder) {
     }
 
 
+}
+
+int ui_select(Encoder * encoder) {
+
+    if(switch_read(encoder)) {
+        int index = displayed_page == 1 ? 0 : (displayed_page - 1) * 4 + (displayed_pos - 1);
+        if(index == active_file) {
+
+            lcd_set_cursor(displayed_pos - 1, 18);
+            lcd_print(" ");
+
+            active_file = -1;
+            return index;
+            
+        } else {
+
+            lcd_set_cursor(displayed_pos - 1, 18);
+            lcd_print("*");
+
+            active_file = index;
+
+        }
+
+    }
+
+    return active_file;
 }
 
 void ui_ex() {
@@ -154,7 +182,12 @@ void ui_ex() {
 
     ui_start_up(gog_soundtrack, 4);
 
-    while(1) { ui_scroll(&encoder); }
+    while(1) { 
+        if(active_file == -1) {
+            ui_scroll(&encoder);
+        }
+        ui_select(&encoder);
+    }
 
     // ui_start_up(gog_soundtrack, 0);
 }
