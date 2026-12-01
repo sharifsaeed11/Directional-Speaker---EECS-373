@@ -1,5 +1,5 @@
 <?xml version="1.0" encoding="UTF-8"?>
-<Configuration app="BACKEND" formatVersion="15" lastSavedWith="Configurator Backend" lastSavedWithVersion="3.80.0" toolsPackage="ModusToolbox 3.8.0" xmlns="http://cypress.com/xsd/cydesignfile_v7">
+<Configuration app="BACKEND" formatVersion="15" lastSavedWith="Configurator Backend" lastSavedWithVersion="3.90.0" toolsPackage="ModusToolbox 3.9.0" xmlns="http://cypress.com/xsd/cydesignfile_v7">
     <Devices>
         <Device mpn="XMC4700-F144x2048">
             <BlockConfig>
@@ -128,12 +128,8 @@
                         <Alias value="CYBSP_ETH_CRS"/>
                     </Aliases>
                 </Block>
-                <Personality template="xmc_pin" version="1.0" instance="uKfs9Ehqy3s">
-                    <Block location="ioss[0].port[1].pin[4]" locked="true">
-                        <Aliases>
-                            <Alias value="CYBSP_DEBUG_UART_RX"/>
-                        </Aliases>
-                    </Block>
+                <Personality template="xmc_pin" version="1.0" instance="L6Mu1i-7xEA">
+                    <Block location="ioss[0].port[1].pin[4]" locked="true"/>
                     <Parameters>
                         <Param id="inFlash" value="true"/>
                         <Param id="input_hysteresis" value="XMC_GPIO_INPUT_HYSTERESIS_STANDARD"/>
@@ -144,23 +140,7 @@
                         <Param id="output_strength" value="XMC_GPIO_OUTPUT_STRENGTH_NONE"/>
                     </Parameters>
                 </Personality>
-                <Personality template="xmc_pin" version="1.0" instance="HdBsCI__0Vk">
-                    <Block location="ioss[0].port[1].pin[5]" locked="true">
-                        <Aliases>
-                            <Alias value="CYBSP_DEBUG_UART_TX"/>
-                        </Aliases>
-                    </Block>
-                    <Parameters>
-                        <Param id="inFlash" value="true"/>
-                        <Param id="input_hysteresis" value="XMC_GPIO_INPUT_HYSTERESIS_STANDARD"/>
-                        <Param id="input_mode" value="XMC_GPIO_MODE_INPUT_TRISTATE"/>
-                        <Param id="io_function" value="XMC_GPIO_INPUT_OUTPUT"/>
-                        <Param id="output_level" value="XMC_GPIO_OUTPUT_LEVEL_LOW"/>
-                        <Param id="output_mode" value="XMC_GPIO_MODE_OUTPUT_PUSH_PULL"/>
-                        <Param id="output_strength" value="XMC_GPIO_OUTPUT_STRENGTH_NONE"/>
-                    </Parameters>
-                </Personality>
-                <Personality template="xmc_pin" version="1.0" instance="q9GQ9z0H29Q">
+                <Personality template="xmc_pin" version="1.0" instance="nC-WkWHAaUg">
                     <Block location="ioss[0].port[5].pin[1]" locked="true"/>
                     <Parameters>
                         <Param id="inFlash" value="true"/>
@@ -308,7 +288,7 @@
                         <Param id="divider" value="2"/>
                     </Parameters>
                 </Personality>
-                <Personality template="xmc_uart" version="1.0" instance="zKJuTPXEOVs">
+                <Personality template="xmc_uart" version="1.0" instance="KlKKKy6W8XM">
                     <Block location="usic[0].ch[0]" locked="true">
                         <Aliases>
                             <Alias value="CYBSP_DEBUG_UART"/>
@@ -317,7 +297,7 @@
                     <Parameters>
                         <Param id="AlternativeInterrupt" value="false"/>
                         <Param id="AlternativeInterruptSRSel" value="0"/>
-                        <Param id="BaudRate" value="115200"/>
+                        <Param id="BaudRate" value="9600"/>
                         <Param id="BaudRateGeneratorClockSrc" value="XMC_USIC_CH_BRG_CLOCK_SOURCE_DIVIDER"/>
                         <Param id="ClockDividerMode" value="XMC_USIC_CH_BRG_CLOCK_DIVIDER_MODE_FRACTIONAL"/>
                         <Param id="CollisionDetectionEvent" value="false"/>
