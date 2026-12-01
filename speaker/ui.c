@@ -3,11 +3,18 @@
 
 // Global Variables
 const char * titles[MAX_FILES];
+int file_lengths[MAX_FILES]; // in seconds
 int num_files = 0;
 int num_pages = 0;
 int active_file = -1;   // Index of file currently playing audio. -1 = no file playing.
 int displayed_pos = 2;  // Starting Position of Cursor
 int displayed_page = 1; // Starting Page
+
+void load_times(const int times[MAX_FILES]) {
+    for (int i = 0; i < num_files; i++) {
+        file_lengths[i] = times[i];
+    }
+}
 
 void load_first_page() {
 
@@ -143,6 +150,125 @@ void ui_scroll(Encoder * encoder) {
 
 }
 
+// Function Written by Claude
+int ui_play(Encoder * encoder) {
+    #define BAR_CHAR 0xFF   // Full-block character. If it doesn't show a solid block, try '#'.
+    #define BAR_COLS 20
+
+    // Remembers where a paused song stopped so playing it again resumes the bar.
+    static int paused_file = -1;
+    static int paused_step = 0;
+
+    const char * title = titles[active_file];
+    int len = strlen(title);
+
+    lcd_command(0x51); // Clear screen
+
+    // ==== Print Title Centered (rows 0-2) ====
+        char lines[3][21];
+        int num_lines = 0;
+        int pos = 0;
+
+        while (pos < len && num_lines < 3) {
+            while (title[pos] == ' ') pos++;
+            int remaining = len - pos;
+            if (remaining <= 0) break;
+
+            int take = remaining;
+            if (remaining > 20) {
+                take = 20;
+                for (int i = 20; i > 0; i--) {   // Prefer breaking at a space
+                    if (title[pos + i] == ' ') {
+                        take = i;
+                        break;
+                    }
+                }
+            }
+
+            memcpy(lines[num_lines], title + pos, take);
+            lines[num_lines][take] = '\0';
+            pos += take;
+            num_lines++;
+        }
+
+        // 1 line: row 1. 2 lines: rows 0-1. 3 lines: rows 0-2.
+        int start_row = (num_lines == 1) ? 1 : 0;
+        for (int i = 0; i < num_lines; i++) {
+            lcd_set_cursor(start_row + i, (20 - (int)strlen(lines[i])) / 2);
+            lcd_print(lines[i]);
+        }
+    // ==== End Title ====
+
+    // ==== Progress Bar (row 3) ====
+        // Resume from where this song was paused, otherwise start at 0.
+        int step = (paused_file == active_file) ? paused_step : 0;
+
+        if (step > 0) {                           // Redraw the part already filled
+            char bar[BAR_COLS + 1];
+            memset(bar, BAR_CHAR, step);
+            bar[step] = '\0';
+            lcd_set_cursor(3, 0);
+            lcd_print(bar);
+        }
+
+        int step_ms = file_lengths[active_file] * 1000 / BAR_COLS;  // ms per column
+        int was_pressed = switch_read(encoder);   // Ignore the press that started playback
+        char block[2] = { (char)BAR_CHAR, '\0' };
+
+        while (step < BAR_COLS) {
+
+            // Wait one step in 10 ms slices so a pause press is noticed quickly.
+            for (int waited = 0; waited < step_ms; waited += 10) {
+                delay_ms(10);
+
+                int pressed = switch_read(encoder);
+                if (pressed && !was_pressed) {
+                    // ==== Pause ====
+                    paused_file = active_file;
+                    paused_step = step;
+                    active_file = -1;
+
+                    // TODO: pause the audio here.
+
+                    // Wait (up to ~1 s) for release so ui_select doesn't see the same press.
+                    for (int i = 0; i < 100 && switch_read(encoder); i++) {
+                        delay_ms(10);
+                    }
+
+                    // Return to the list screen the user was on.
+                    if (displayed_page == 1) {
+                        load_first_page();
+                    } else {
+                        load_page();
+                    }
+                    lcd_set_cursor(displayed_pos - 1, 0);
+                    lcd_print(">");
+                    return 1;
+                }
+                was_pressed = pressed;
+            }
+
+            step++;
+            lcd_set_cursor(3, step - 1);
+            lcd_print(block);
+        }
+    // ==== End Progress Bar ====
+
+    // ==== Song Finished ====
+    paused_file = -1;
+    active_file = -1;
+
+    if (displayed_page == 1) {
+        load_first_page();
+    } else {
+        load_page();
+    }
+    lcd_set_cursor(displayed_pos - 1, 0);
+    lcd_print(">");
+    return 0;
+}
+
+
 int ui_select(Encoder * encoder) {
 
     if(switch_read(encoder)) {
@@ -174,19 +300,36 @@ void ui_ex() {
     "Hooked on a Feeling",
     "Mr. Blue Sky",
     "Southern Nights",
-    "My Sweet Lord"
+    "My Sweet Lord",
+    "The Chain",
+    "Creep",
+    "Come and Get Your Love",
+    "Ain't No Mountain High Enough",
+    "Spirit in the Sky"
+
     };
 
     Encoder encoder;
     encoder_init(&encoder, 3, 8, 3, 7, 3, 9, 5, 0, 2);
 
-    ui_start_up(gog_soundtrack, 4);
+    ui_start_up(gog_soundtrack, 9);
+
+    int song_lengths[MAX_FILES];
+
+    for (int i = 0; i < 9; i++) {
+        song_lengths[i] = 20;
+    }
+
+    load_times(song_lengths);
 
     while(1) { 
         if(active_file == -1) {
             ui_scroll(&encoder);
         }
-        ui_select(&encoder);
+        int select = ui_select(&encoder);
+        if(select != -1) {
+            ui_play(&encoder);
+        }
     }
 
     // ui_start_up(gog_soundtrack, 0);

@@ -25,5 +25,9 @@ void ui_scroll(Encoder * encoder);
 //    titles array.
 int ui_select(Encoder * encoder);
 
+int ui_play(Encoder * encoder);
+
+void load_times(const int times[MAX_FILES]); // in seconds
+
 // E: An example function used for testing the functionality of the UI library.
 void ui_ex();
