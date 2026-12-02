@@ -309,7 +309,7 @@ int ui_play(Encoder * encoder) {
 int ui_select(Encoder * encoder) {
 
     if(switch_read(encoder)) {
-        int index = displayed_page == 1 ? 0 : (displayed_page - 1) * 4 + (displayed_pos - 1);
+        int index = (displayed_page - 1) * 4 + displayed_pos - 2;
 
         // Case: Selected the active file again, so deselect it (clear the "*").
         if(index == active_file) {
