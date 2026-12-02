@@ -27,3 +27,6 @@ void lcd_print(const char *text);
 
 /* Rows: 0–3. Columns: 0–19. */
 void lcd_set_cursor(uint8_t row, uint8_t column);
+
+/* Demo of the LCD screen working with the encoder. Never returns. */
+int lcd_screen_ex(void);
