@@ -1,21 +1,24 @@
 #include "ui.h"
 #include <stdio.h>
 
-// Global Variables
-const char * titles[MAX_FILES];
-int file_lengths[MAX_FILES]; // in seconds
-int num_files = 0;
-int num_pages = 0;
+// ==== Global Variables ====
+const char * titles[MAX_FILES];  // Audio file titles, in display order
+int file_lengths[MAX_FILES];     // Length of each audio file, in seconds
+int num_files = 0;               // Total number of audio files
+int num_pages = 0;               // Total number of pages
 int active_file = -1;   // Index of file currently playing audio. -1 = no file playing.
 int displayed_pos = 2;  // Starting Position of Cursor
 int displayed_page = 1; // Starting Page
+// ==== End Global Variables ====
 
-void load_times(const int times[MAX_FILES]) {
-    for (int i = 0; i < num_files; i++) {
-        file_lengths[i] = times[i];
-    }
-}
 
+// ==================== Local Functions ====================
+
+// R: titles and num_files have been set by ui_start_up().
+// M: LCD screen.
+// E: Clears the screen and draws the first page: the table header on row 0,
+//    then up to 3 titles on rows 1-3. Each title is cut or padded to 17
+//    characters and followed by its file number at the right edge.
 void load_first_page() {
 
     lcd_command(0x51); // Clear screen
@@ -39,6 +42,12 @@ void load_first_page() {
     // ==== End Print Audio Titles ====
 }
 
+// R: displayed_page is a page after the first, and titles and num_files
+//    have been set by ui_start_up().
+// M: LCD screen.
+// E: Clears the screen and draws up to 4 titles for displayed_page, one per
+//    row. Each title is cut or padded to 17 characters and followed by its
+//    file number at the right edge.
 void load_page() {
 
     int first_index = displayed_page * 4 - 5;
@@ -46,11 +55,11 @@ void load_page() {
 
     lcd_command(0x51); // Clear screen
 
-    // Only the first 18 characters of each title.
+    // Print up to 4 titles, each cut or padded to 17 characters.
     for (int i = 0; i < 4 && i < num_songs_on_page; i++) {
         char line[21];
 
-        // Title padded/cut to 18, a space, then the number in column 19
+        // Title (17 characters), a space, then the file number at the right edge.
         snprintf(line, sizeof(line), "%-17.17s %d", titles[first_index + i], first_index + i + 1);
 
         lcd_set_cursor(i, 1);
@@ -59,6 +68,9 @@ void load_page() {
 
 }
 
+// R: Nothing.
+// M: Global variable: displayed_page, LCD screen.
+// E: If not already on the first page, moves up one page and redraws it.
 void page_up() {
     if (displayed_page != 1) {
         displayed_page--;
@@ -70,10 +82,25 @@ void page_up() {
     }
 }
 
+// R: Nothing.
+// M: Global variable: displayed_page, LCD screen.
+// E: If not already on the last page, moves down one page and redraws it.
 void page_down() {
     if (displayed_page != num_pages) {
         displayed_page++;
         load_page();
+    }
+}
+
+// ================== End Local Functions ==================
+
+
+// ==================== Public Functions ====================
+// (See ui.h for their RME headings.)
+
+void load_times(const int times[MAX_FILES]) {
+    for (int i = 0; i < num_files; i++) {
+        file_lengths[i] = times[i];
     }
 }
 
@@ -91,12 +118,13 @@ int ui_start_up(const char * const audio_titles[], const int count) {
     // ==== End LCD Screen Start ====
 
     // ==== Load Audio Titles ====
-        if(count == 0) { 
+        if(count == 0) {
             lcd_set_cursor(1, 0);
             lcd_print("NO VALID AUDIO FILES");
             return 1;
         } else {
             num_files = count;
+            // Page 1 holds 3 titles (the header takes a row); every later page holds 4.
             num_pages = (count + 4) / 4;
             for(int i = 0; i < count; i++) {
                 titles[i] = audio_titles[i];
@@ -108,39 +136,42 @@ int ui_start_up(const char * const audio_titles[], const int count) {
 
     return 0;
 
-    
+
 }
 
 void ui_scroll(Encoder * encoder) {
 
     encoder_read(encoder);
 
+    // Only update the screen if the encoder has moved.
     if (encoder->pos != displayed_pos) {
 
+        // Erase the old cursor.
         lcd_set_cursor(displayed_pos - 1, 0);
         lcd_print(" ");
-        
-        // Case: Scroll Up (Next Page)
+
+        // Case: Scrolled past the top entry, so go to the previous page.
         if(encoder->pos == 0 && displayed_page != 1) {
-            encoder->pos = 4; // Set encoder.pos to bottom entry.
+            encoder->pos = 4; // Put the cursor on the bottom entry.
             page_up();
-        
-        // Case: Scroll Down (Next Page)
+
+        // Case: Scrolled past the bottom entry, so go to the next page.
         } else if(encoder->pos == 5 && displayed_page != num_pages) {
-            encoder->pos = 1; // Set encoder.pos to top entry.
+            encoder->pos = 1; // Put the cursor on the top entry.
             page_down();
-        
-        // Case: Scroll Up on First Page
+
+        // Case: Scrolled above the first entry on page 1, so stay on it.
         } else if(encoder->pos < 2 && displayed_page == 1) {
             encoder->pos = 2; // Stay on first entry.
 
-        // Case: Scroll Down on Last Page
+        // Case: Scrolled below the last entry on the last page, so stay on it.
         } else if(displayed_page == num_pages && encoder->pos > (num_files % 4) + 1) {
             encoder->pos = (num_files % 4) + 1;
         }
 
-        
 
+
+        // Draw the new cursor.
         lcd_set_cursor(encoder->pos - 1, 0);
         lcd_print(">");
 
@@ -165,12 +196,13 @@ int ui_play(Encoder * encoder) {
     lcd_command(0x51); // Clear screen
 
     // ==== Print Title Centered (rows 0-2) ====
+        // Split the title into up to 3 lines of at most 20 characters.
         char lines[3][21];
         int num_lines = 0;
         int pos = 0;
 
         while (pos < len && num_lines < 3) {
-            while (title[pos] == ' ') pos++;
+            while (title[pos] == ' ') pos++;   // Skip spaces at the start of a line
             int remaining = len - pos;
             if (remaining <= 0) break;
 
@@ -221,6 +253,7 @@ int ui_play(Encoder * encoder) {
             for (int waited = 0; waited < step_ms; waited += 10) {
                 delay_ms(10);
 
+                // A new press (not a held button) pauses playback.
                 int pressed = switch_read(encoder);
                 if (pressed && !was_pressed) {
                     // ==== Pause ====
@@ -244,10 +277,12 @@ int ui_play(Encoder * encoder) {
                     lcd_set_cursor(displayed_pos - 1, 0);
                     lcd_print(">");
                     return 1;
+                    // ==== End Pause ====
                 }
                 was_pressed = pressed;
             }
 
+            // One column's worth of time has passed, so fill the next column.
             step++;
             lcd_set_cursor(3, step - 1);
             lcd_print(block);
@@ -255,6 +290,7 @@ int ui_play(Encoder * encoder) {
     // ==== End Progress Bar ====
 
     // ==== Song Finished ====
+    // Forget any saved pause position and return to the list screen.
     paused_file = -1;
     active_file = -1;
 
@@ -266,6 +302,7 @@ int ui_play(Encoder * encoder) {
     lcd_set_cursor(displayed_pos - 1, 0);
     lcd_print(">");
     return 0;
+    // ==== End Song Finished ====
 }
 
 
@@ -273,6 +310,8 @@ int ui_select(Encoder * encoder) {
 
     if(switch_read(encoder)) {
         int index = displayed_page == 1 ? 0 : (displayed_page - 1) * 4 + (displayed_pos - 1);
+
+        // Case: Selected the active file again, so deselect it (clear the "*").
         if(index == active_file) {
 
             lcd_set_cursor(displayed_pos - 1, 18);
@@ -280,7 +319,8 @@ int ui_select(Encoder * encoder) {
 
             active_file = -1;
             return index;
-            
+
+        // Case: Selected a different file, so mark it with "*" and make it active.
         } else {
 
             lcd_set_cursor(displayed_pos - 1, 18);
@@ -296,6 +336,7 @@ int ui_select(Encoder * encoder) {
 }
 
 void ui_ex() {
+    // Sample titles used for testing.
     const char * gog_soundtrack[] = {
     "Hooked on a Feeling",
     "Mr. Blue Sky",
@@ -314,6 +355,7 @@ void ui_ex() {
 
     ui_start_up(gog_soundtrack, 9);
 
+    // Give every sample song a length of 20 seconds.
     int song_lengths[MAX_FILES];
 
     for (int i = 0; i < 9; i++) {
@@ -322,7 +364,8 @@ void ui_ex() {
 
     load_times(song_lengths);
 
-    while(1) { 
+    // Main loop: scroll while nothing is playing, then select and play.
+    while(1) {
         if(active_file == -1) {
             ui_scroll(&encoder);
         }
@@ -334,3 +377,5 @@ void ui_ex() {
 
     // ui_start_up(gog_soundtrack, 0);
 }
+
+// ================== End Public Functions ==================
