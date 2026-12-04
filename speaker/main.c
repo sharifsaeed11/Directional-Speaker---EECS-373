@@ -1,3 +1,22 @@
+
+None selected
+
+Skip to content
+Using University of Michigan Mail with screen readers
+1 of 6,786
+Integration Code
+Inbox
+Griffin Rea
+	
+Attachments2:35 PM (5 minutes ago)
+	
+	
+to me
+
+ 2 Attachments
+  •  Scanned by Gmail
+main.c
+
 /******************************************************************************
 * File Name:   main.c
 *
@@ -509,11 +528,42 @@ int main(void)
     // Mount filesystem
     sd_card_init();
     f_mount(&fs, "", 1);
+
+    // This is the UI part.
+    const char * list_files[50];
+    int file_list_size;
+
+    file_list_size = step_list_files(list_files);
+
+    Encoder encoder;
+    encoder_init(&encoder, 3, 7, 1, 10, 1, 0, 5, 0, 2);
+
+    ui_start_up(list_files, file_list_size);
+
+    // Give every sample song a length of 20 seconds.
+    int song_lengths[MAX_FILES];
+
+    for (int i = 0; i < file_list_size; i++) {
+        song_lengths[i] = 20;
+    }
+
+    load_times(song_lengths);
+
+    // Main loop: scroll while nothing is playing, then select and play.
+    while(1) {
+        if(active_file == -1) {
+            ui_scroll(&encoder);
+        }
+        int select = ui_select(&encoder);
+        if(select != -1) {
+            break;
+        }
+    }
     
 
     // filename = "vaudeville-villain.wav";
     // filename = "vaudeville-villain-8.wav";
-    filename = "sun-ship.wav";
+    filename = list_files[select];
     source_index = 0;
     source_size = wav_get_size(filename);
 
@@ -619,7 +669,7 @@ int main(void)
     // XMC_CCU4_SLICE_StartTimer(CCU40_CC41); // Start the PWM_MASTER_CLOCK (which triggers the PWM_OUTPUT which is configured as one shot)
 
     // dma_load_source_audio(DMA_CH2_HW, SOURCE_DMA_CH2, (uint32_t) adc_source, (uint32_t)source_buffer[buffer_to_load]); // DMA fills source_buffer[0]
-
+    ui_play(&encoder);
     while (true){
 
         // // This just prints out compare values so we can see it on the serial monitor (this is because using the debugger messes up how the code runs)
@@ -692,3 +742,5 @@ void fill_buffer_with_sine(){
         audio_buffer_0[1][k] = (duty / 2);
     }
 }
+
+Displaying main.c.

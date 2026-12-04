@@ -1,3 +1,22 @@
+
+None selected
+
+Skip to content
+Using University of Michigan Mail with screen readers
+1 of 6,786
+Integration Code
+Inbox
+Griffin Rea
+	
+Attachments2:35 PM (5 minutes ago)
+	
+	
+to me
+
+ 2 Attachments
+  •  Scanned by Gmail
+readwav.c
+
 #include "ff.h"
 #include <stdint.h>
 #include <stdio.h>
@@ -111,3 +130,33 @@ uint32_t wav_get_size(char* filename) {
 
     return file_size + 8;
 }
+
+int step_list_files(char ** filenames) {
+    DIR dir;
+    FILINFO info;
+
+    FRESULT fr = f_opendir(&dir, "/");
+    if (fr != FR_OK)
+    {
+        halt_on_error("f_opendir", fr);
+    }
+
+    int i = 0;
+
+    for (;;)
+    {
+        fr = f_readdir(&dir, &info);
+        if ((fr != FR_OK) || info.fname[0] == '\0')  /* error or end of folder */
+        {
+            break;
+        }
+        else if (!info.fattrib & AM_DIR) {
+            filenames[i] = info.fname;
+            ++i;
+        }
+    }
+    (void)f_closedir(&dir);
+    return i;
+}
+
+Displaying main.c.
