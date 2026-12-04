@@ -26,15 +26,16 @@ void load_first_page() {
     // ==== Print Table Header ====
         lcd_set_cursor(0, 0);
         lcd_print("TITLE");
-        lcd_set_cursor(0, 19);
-        lcd_print("#");
+        // lcd_set_cursor(0, 19);
+        // lcd_print("#");
     // ==== End Table Header ====
 
     // ==== Print Audio Titles ====
         for (int i = 0; i < 3 && i < num_files; i++) {
             char line[21];
 
-            snprintf(line, sizeof(line), "%-17.17s %d", titles[i], i + 1);
+            // snprintf(line, sizeof(line), "%-17.17s %d", titles[i], i + 1);
+            snprintf(line, sizeof(line), "%-19.19s", titles[i]);
 
             lcd_set_cursor(i + 1, 1);
             lcd_print(line);
@@ -60,7 +61,8 @@ void load_page() {
         char line[21];
 
         // Title (17 characters), a space, then the file number at the right edge.
-        snprintf(line, sizeof(line), "%-17.17s %d", titles[first_index + i], first_index + i + 1);
+        // snprintf(line, sizeof(line), "%-17.17s %d", titles[first_index + i], first_index + i + 1);
+        snprintf(line, sizeof(line), "%-19.19s", titles[first_index + i]); // Removed index from line
 
         lcd_set_cursor(i, 1);
         lcd_print(line);
@@ -318,8 +320,9 @@ int ui_select(Encoder * encoder) {
         // Case: Selected the active file again, so deselect it (clear the "*").
         if(index == active_file) {
 
-            lcd_set_cursor(displayed_pos - 1, 18);
-            lcd_print(" ");
+            // Not Used
+            // lcd_set_cursor(displayed_pos - 1, 18);
+            // lcd_print(" ");
 
             active_file = -1;
             return index;
@@ -327,8 +330,8 @@ int ui_select(Encoder * encoder) {
         // Case: Selected a different file, so mark it with "*" and make it active.
         } else {
 
-            lcd_set_cursor(displayed_pos - 1, 18);
-            lcd_print("*");
+            // lcd_set_cursor(displayed_pos - 1, 18);
+            // lcd_print("*");
 
             active_file = index;
 
