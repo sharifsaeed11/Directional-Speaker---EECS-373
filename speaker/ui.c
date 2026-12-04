@@ -104,12 +104,16 @@ void load_times(const int times[MAX_FILES]) {
     }
 }
 
-int ui_start_up(const char * const audio_titles[], const int count) {
+int ui_start_up(char audio_titles[50][256], const int count) {
+// int ui_start_up(char ** audio_titles, const int count) {
     // ==== Start LCD Screen with GUI Config ====
+        XMC_UART_CH_Start(CYBSP_DEBUG_UART_HW);
+
         if (SysTick_Config(SystemCoreClock / TICKS_PER_SECOND) != 0U) {
             CY_ASSERT(0);
             while(1) {}
         }
+
         delay_ms(150);
         lcd_command(0x41);                  // Display on
         lcd_command_parameter(0x52, 40);    // Contrast: 1–50
@@ -335,47 +339,52 @@ int ui_select(Encoder * encoder) {
     return active_file;
 }
 
-void ui_ex() {
-    // Sample titles used for testing.
-    const char * gog_soundtrack[] = {
-    "Hooked on a Feeling",
-    "Mr. Blue Sky",
-    "Southern Nights",
-    "My Sweet Lord",
-    "The Chain",
-    "Creep",
-    "Come and Get Your Love",
-    "Ain't No Mountain High Enough",
-    "Spirit in the Sky"
 
-    };
-
-    Encoder encoder;
-    encoder_init(&encoder, 3, 8, 3, 7, 3, 9, 5, 0, 2);
-
-    ui_start_up(gog_soundtrack, 9);
-
-    // Give every sample song a length of 20 seconds.
-    int song_lengths[MAX_FILES];
-
-    for (int i = 0; i < 9; i++) {
-        song_lengths[i] = 20;
-    }
-
-    load_times(song_lengths);
-
-    // Main loop: scroll while nothing is playing, then select and play.
-    while(1) {
-        if(active_file == -1) {
-            ui_scroll(&encoder);
-        }
-        int select = ui_select(&encoder);
-        if(select != -1) {
-            ui_play(&encoder);
-        }
-    }
-
-    // ui_start_up(gog_soundtrack, 0);
+int get_active_file(){
+    return active_file;
 }
+
+// void ui_ex() {
+//     // Sample titles used for testing.
+//     const char * gog_soundtrack[] = {
+//     "Hooked on a Feeling",
+//     "Mr. Blue Sky",
+//     "Southern Nights",
+//     "My Sweet Lord",
+//     "The Chain",
+//     "Creep",
+//     "Come and Get Your Love",
+//     "Ain't No Mountain High Enough",
+//     "Spirit in the Sky"
+
+//     };
+
+//     Encoder encoder;
+//     encoder_init(&encoder, 3, 8, 3, 7, 3, 9, 5, 0, 2);
+
+//     ui_start_up(gog_soundtrack, 9);
+
+//     // Give every sample song a length of 20 seconds.
+//     int song_lengths[MAX_FILES];
+
+//     for (int i = 0; i < 9; i++) {
+//         song_lengths[i] = 20;
+//     }
+
+//     load_times(song_lengths);
+
+//     // Main loop: scroll while nothing is playing, then select and play.
+//     while(1) {
+//         if(active_file == -1) {
+//             ui_scroll(&encoder);
+//         }
+//         int select = ui_select(&encoder);
+//         if(select != -1) {
+//             ui_play(&encoder);
+//         }
+//     }
+
+//     // ui_start_up(gog_soundtrack, 0);
+// }
 
 // ================== End Public Functions ==================

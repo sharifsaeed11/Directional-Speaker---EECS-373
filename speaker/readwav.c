@@ -27,6 +27,8 @@ void open_wav(char* filename, uint32_t byte_offset){
 
 }
 
+// void move_to_wav(){}
+
 void close_wav(){
     // 4. Close the file
     f_close(&fil);
@@ -111,3 +113,33 @@ uint32_t wav_get_size(char* filename) {
 
     return file_size + 8;
 }
+
+// int step_list_files(char ** filenames) {
+//     DIR dir;
+//     FILINFO info;
+
+//     FRESULT fr = f_opendir(&dir, "/");
+//     if (fr != FR_OK)
+//     {
+//         // halt_on_error("f_opendir", fr);
+//         return -1;
+//     }
+
+//     int i = 0;
+
+//     for (;;)
+//     {
+//         fr = f_readdir(&dir, &info);
+//         char character = info.fname[0];
+
+//         if ((fr != FR_OK) || info.fname[0] == '\0') break;  /* error or end of folder */
+ 
+//         else if (!(info.fattrib & AM_DIR) && (info.fname[0] != '.')) {
+//             filenames[i] = info.fname;
+//             ++i;
+//         }
+//     }
+
+//     f_closedir(&dir);
+//     return i;
+// }
