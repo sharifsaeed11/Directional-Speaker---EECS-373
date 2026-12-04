@@ -705,8 +705,12 @@ int main(void)
 
     file_list_size = step_list_files(list_files);
 
-    Encoder encoder;
+    int MAX_VOLUME = 0;
+    int MIN_VOLUME = 0;
+
+    Encoder encoder, vol_encoder;
     encoder_init(&encoder, 3, 7, 1, 10, 1, 0, 5, 0, 2);
+    encoder_init(&vol_encoder, 2, 13, 5, 10, 14, 9, MAX_VOLUME, MIN_VOLUME, (MAX_VOLUME-MIN_VOLUME)/2);
 
     ui_start_up(list_files, file_list_size);
 
@@ -723,9 +727,6 @@ int main(void)
     // Main loop: scroll while nothing is playing, then select and play.
     int select = -1;
     while(1) {
-        // if(active_file == -1) {
-        //     ui_scroll(&encoder);
-        // }
         if(get_active_file() == -1) {
             ui_scroll(&encoder);
         }
