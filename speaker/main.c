@@ -708,14 +708,14 @@ int main(void)
     Encoder encoder;
     encoder_init(&encoder, 3, 7, 1, 10, 1, 0, 5, 0, 2);
 
-    ui_start_up((char**) list_files, file_list_size);
+    ui_start_up(list_files, file_list_size);
 
     // Give every sample song a length of 20 seconds.
     int song_lengths[MAX_FILES];
 
     for (int i = 0; i < file_list_size; i++) {
-        song_lengths[i] = 20; // This is temporary
-        // song_lengths[i] = wav_get_size(list_files[i]);
+        // song_lengths[i] = 20; // This is temporary
+        song_lengths[i] = wav_get_size(list_files[i]) / 80000;
     }
 
     load_times(song_lengths);

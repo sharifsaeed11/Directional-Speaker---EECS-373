@@ -1,6 +1,8 @@
 #include "lcd_screen.h"
 #include "encoder.h"
 
+
+
 // Maximum number of audio files the UI can list.
 #define MAX_FILES 100
 
@@ -15,7 +17,8 @@
 //    Otherwise, stores the titles, works out the number of pages,
 //    draws the first page (table header plus the first 3 titles),
 //    and returns 0.
-int ui_start_up(const char * const audio_titles[], const int count);
+// int ui_start_up(const char * const audio_titles[], const int count);
+int ui_start_up(char audio_titles[50][256], const int count);
 
 // R: encoder has been initialized with a position range of 0 to 5.
 // M: encoder (its position may be adjusted), LCD screen,
@@ -65,3 +68,5 @@ void load_times(const int times[MAX_FILES]); // in seconds
 //    (each 20 seconds long) and then loops forever, letting the user
 //    scroll, select, and play them. Never returns.
 void ui_ex();
+
+int get_active_file();
