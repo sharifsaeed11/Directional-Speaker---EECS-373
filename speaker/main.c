@@ -37,8 +37,6 @@
 *                                                                              
 *****************************************************************************/
 
-#include "ui.h"
-
 #include "cybsp.h"
 #include "cy_utils.h"
 
@@ -49,7 +47,6 @@
 #include "audio.h"
 #include "xmc_ccu4.h"
 #include "xmc_ccu8.h"
-#include "xmc_dma.h"
 #include <stdio.h>
 
 #include "readwav.h"
@@ -500,181 +497,169 @@ static FATFS fs;
 
 int main(void)
  {
-//     cy_rslt_t result;
+    cy_rslt_t result;
 
-//     /* Initialize the device and board peripherals */
-//     result = cybsp_init();
-//     if (result != CY_RSLT_SUCCESS)
-//     {
-//         CY_ASSERT(0);
-//     }
-
-//     // Mount filesystem
-//     sd_card_init();
-//     f_mount(&fs, "", 1);
-    
-
-//     // filename = "vaudeville-villain.wav";
-//     // filename = "vaudeville-villain-8.wav";
-//     filename = "sun-ship.wav";
-//     source_index = 0;
-//     source_size = wav_get_size(filename);
-
-//     open_wav(filename, WAV_HEADER_OFFSET);
-
-//     loop = true;
-//     sampling = false;
-//     buffer_to_load = 0;
-//     // source = adc_source;
-
-//     reset_audio_buffer_0(0);
-//     reset_audio_buffer_0(1);
-
-
-    
-//     // Set PendSV to the lowest priority so it doesn't block hardware ISRs
-//     NVIC_SetPriority(PendSV_IRQn, 0xFF);
-
-
-//     // Enable the DMA channel to initiate transfer + Start the timer for the PWM
-//     NVIC_SetPriority(GPDMA0_0_IRQn, 1U);
-//     NVIC_EnableIRQ(GPDMA0_0_IRQn); // one channel for now
-    
-//     /////////////////////
-//     NVIC_SetPriority(GPDMA1_0_IRQn, 1U);
-//     NVIC_EnableIRQ(GPDMA1_0_IRQn);
-//     /////////////////////
-
-//     XMC_DMA_CH_EnableEvent(DMA_CH0_HW, CCU4_DMA_CH0, XMC_DMA_CH_EVENT_BLOCK_TRANSFER_COMPLETE); // Enables Block Transfer Event
-
-//     XMC_DMA_CH_EnableEvent(DMA_CH4_HW, CCU4_DMA_CH4, XMC_DMA_CH_EVENT_BLOCK_TRANSFER_COMPLETE); // Enables Block Transfer Event
-
-//     /////////////////////
-//     XMC_DMA_CH_EnableEvent(XMC_DMA0, CCU4_1_DMA_CH, XMC_DMA_CH_EVENT_BLOCK_TRANSFER_COMPLETE); // Enables Block Transfer Event
-//     XMC_DMA_CH_EnableEvent(XMC_DMA0, CCU4_3_DMA_CH, XMC_DMA_CH_EVENT_BLOCK_TRANSFER_COMPLETE); // Enables Block Transfer Event
-//     XMC_DMA_CH_EnableEvent(XMC_DMA0, CCU4_4_DMA_CH, XMC_DMA_CH_EVENT_BLOCK_TRANSFER_COMPLETE); // Enables Block Transfer Event
-//     XMC_DMA_CH_EnableEvent(XMC_DMA0, CCU4_6_DMA_CH, XMC_DMA_CH_EVENT_BLOCK_TRANSFER_COMPLETE); // Enables Block Transfer Event
-//     // XMC_DMA_CH_EnableEvent(XMC_DMA0, CCU4_7_DMA_CH, XMC_DMA_CH_EVENT_BLOCK_TRANSFER_COMPLETE); // Enables Block Transfer Event
-
-//     XMC_DMA_CH_EnableEvent(XMC_DMA1, CCU4_5_DMA_CH, XMC_DMA_CH_EVENT_BLOCK_TRANSFER_COMPLETE); // Enables Block Transfer Event
-//     /////////////////////
-
-//     XMC_DMA_CH_Enable(DMA_CH0_HW, CCU4_DMA_CH0);            // Enable the DMA for timer compare registers
-
-//     XMC_DMA_CH_SetDestinationAddress(XMC_DMA0, CCU4_DMA_CH4, (uint32_t) ccu4_2_dest);
-//     XMC_DMA_CH_SetSourceAddress(XMC_DMA0, CCU4_DMA_CH4, (uint32_t) source_buffer_ccu4_2);
-//     XMC_DMA_CH_Enable(DMA_CH4_HW, CCU4_DMA_CH4); 
-
-//     /////////////////////
-//     XMC_DMA_CH_SetDestinationAddress(XMC_DMA0, CCU4_1_DMA_CH, (uint32_t) ccu4_1_dest);
-//     XMC_DMA_CH_SetSourceAddress(XMC_DMA0, CCU4_1_DMA_CH, (uint32_t) source_buffer_ccu4_1);
-//     XMC_DMA_CH_Enable(XMC_DMA0, CCU4_1_DMA_CH);
-
-//     XMC_DMA_CH_SetDestinationAddress(XMC_DMA0, CCU4_3_DMA_CH, (uint32_t) ccu4_3_dest);
-//     XMC_DMA_CH_SetSourceAddress(XMC_DMA0, CCU4_3_DMA_CH, (uint32_t) source_buffer_ccu4_3);
-//     XMC_DMA_CH_Enable(XMC_DMA0, CCU4_3_DMA_CH);
-
-//     XMC_DMA_CH_SetDestinationAddress(XMC_DMA0, CCU4_4_DMA_CH, (uint32_t) ccu4_4_dest);
-//     XMC_DMA_CH_SetSourceAddress(XMC_DMA0, CCU4_4_DMA_CH, (uint32_t) source_buffer_ccu4_4);
-//     XMC_DMA_CH_Enable(XMC_DMA0, CCU4_4_DMA_CH);
-
-//     XMC_DMA_CH_SetDestinationAddress(XMC_DMA1, CCU4_5_DMA_CH, (uint32_t) ccu4_5_dest);
-//     XMC_DMA_CH_SetSourceAddress(XMC_DMA1, CCU4_5_DMA_CH, (uint32_t) source_buffer_ccu4_5);
-//     XMC_DMA_CH_Enable(XMC_DMA1, CCU4_5_DMA_CH);
-
-//     XMC_DMA_CH_SetDestinationAddress(XMC_DMA0, CCU4_6_DMA_CH, (uint32_t) ccu4_6_dest);
-//     XMC_DMA_CH_SetSourceAddress(XMC_DMA0, CCU4_6_DMA_CH, (uint32_t) source_buffer_ccu4_6);
-//     XMC_DMA_CH_Enable(XMC_DMA0, CCU4_6_DMA_CH);
-
-//     // I will try to see if I can get this last channel working (I will have to manually alter the DMA init)
-//     // XMC_DMA_CH_SetDestinationAddress(XMC_DMA0, CCU4_7_DMA_CH, (uint32_t) ccu4_7_dest);
-//     // XMC_DMA_CH_SetSourceAddress(XMC_DMA0, CCU4_7_DMA_CH, (uint32_t) source_buffer_ccu4_7);
-//     // XMC_DMA_CH_Enable(XMC_DMA0, CCU4_7_DMA_CH);
-//     /////////////////////
-
-//     // // XMC_DMA_CH_Enable(DMA_CH1_HW, SHADOW_TRANSFER_DMA_CH1); // Enable the DMA for the shadow transfer enable
-//     // gcss_refresh_dma_init();
-
-//     // XMC_CCU4_SLICE_StartTimer(CCU40_CC41); // Start the PWM_MASTER_CLOCK (which triggers the PWM_OUTPUT which is configured as one shot)
-    
-//     // read_wav_segment(filename, source_index + WAV_HEADER_OFFSET, 256 * 2, source_buffer[buffer_to_load]);
-//     // buffer_to_load = !buffer_to_load;
-//     //dma_load_source_audio(ADC_DMA_CH2_HW, ADC_DMA_CH2, (uint32_t) source, (uint32_t)source_buffer[buffer_to_load]); // NEED TO FIX THIS LINE, PRETTY SURE ITS THE WRONG DMA group (OLD)
-    
-//     // read_wav_segment(filename, source_index + WAV_HEADER_OFFSET, 256, source_buffer[buffer_to_load]);
-//     read_wav_segment (filename, (source_index * 2) + WAV_HEADER_OFFSET, 256 * 2, source_buffer[buffer_to_load]);
-//     buffer_to_load = !buffer_to_load;
-//     buffer_filled = true;
-
-//     NVIC_SetPriority(CCU80_0_IRQn, 0U);
-//     NVIC_EnableIRQ(CCU80_0_IRQn); // one channel for now
-//     XMC_CCU8_SLICE_StartTimer(CCU80_CC80);
-
-//     // read_wav_segment(filename, source_index + WAV_HEADER_OFFSET, 256 * 2, source_buffer[buffer_to_load]);
-
-//     // XMC_CCU8_SLICE_SetInterruptNode(CCU80_CC80, XMC_CCU8_SLICE_IRQ_ID_PERIOD_MATCH, XMC_CCU8_SLICE_SR_ID_0);
-//     // XMC_CCU8_SLICE_EnableEvent(CCU80_CC80, XMC_CCU8_SLICE_IRQ_ID_PERIOD_MATCH);
-//     // XMC_CCU8_SLICE_StartTimer(CCU80_CC80);
-
-//     // dma_load_source_audio(DMA_CH3_HW, SOURCE_DMA_CH3, (uint32_t) source, (uint32_t)source_buffer[buffer_to_load]); // DMA fills source_buffer[0]
-//     // dma_load_source_audio(ADC_DMA_CH2_HW, ADC_DMA_CH2, (uint32_t) source, (uint32_t)source_buffer[buffer_to_load]); // DMA fills source_buffer[0]
-    
-//     // XMC_CCU4_SLICE_StartTimer(CCU40_CC41); // Start the PWM_MASTER_CLOCK (which triggers the PWM_OUTPUT which is configured as one shot)
-
-//     // dma_load_source_audio(DMA_CH2_HW, SOURCE_DMA_CH2, (uint32_t) adc_source, (uint32_t)source_buffer[buffer_to_load]); // DMA fills source_buffer[0]
-
-//     while (true){
-
-//         // // This just prints out compare values so we can see it on the serial monitor (this is because using the debugger messes up how the code runs)
-//         // XMC_Delay(1000);
-//         // uint32_t val0 = *compare_val_0;
-//         // uint32_t val1 = *compare_val_1;
-
-//         // printf("%ld, %ld\n", val0, val1);
-
-//     }
-//     //////////////////////////////
-
-//     loop = true;
-
-//     buffer_to_load = 0;
-
-//     filename = "get-got-.wav";
-//     source_index = 44;
-//     source_size = wav_get_size(filename); // piano_note_bin_len size in bytes / 2 bytes per 16 bit val
-    
-//     reset_audio_buffer_0(0);
-//     reset_audio_buffer_0(1);
-
-//     read_wav_segment(filename, source_index, 256, source_buffer[buffer_to_load]);
-//     // dma_load_source_audio(DMA_CH2_HW, SOURCE_DMA_CH2, (uint32_t) piano_note_bin, (uint32_t)source_buffer[buffer_to_load]); // DMA fills source_buffer[0]
-
-//     // Enable the DMA channel to initiate transfer + Start the timer for the PWM
-//     NVIC_EnableIRQ(GPDMA0_0_IRQn); // one channel for now
-//     XMC_DMA_CH_EnableEvent(DMA_CH0_HW, CCU4_DMA_CH0, XMC_DMA_CH_EVENT_BLOCK_TRANSFER_COMPLETE); // Enables Block Transfer Event
-//     XMC_DMA_CH_Enable(DMA_CH0_HW, CCU4_DMA_CH0);            // Enable the DMA for timer compare registers
-//     XMC_DMA_CH_Enable(DMA_CH1_HW, SHADOW_TRANSFER_DMA_CH1); // Enable the DMA for the shadow transfer enable
-//     // XMC_CCU4_SLICE_StartTimer(CCU40_CC40); // Start the PWM
-//     XMC_CCU4_SLICE_StartTimer(CCU40_CC41); // Start the PWM_MASTER_CLOCK (which triggers the PWM_OUTPUT which is configured as one shot)
-// // G0RES0
-
-//     while(true){
-        
-//         // __DSB(); // Data Synchronization Barrier
-//         // __WFI(); // Wait For Interrupt
-//     }
-
-    // === GUI Config START ===
-    cy_rslt_t result = cybsp_init();
-
+    /* Initialize the device and board peripherals */
+    result = cybsp_init();
     if (result != CY_RSLT_SUCCESS)
     {
         CY_ASSERT(0);
-        while (1) {}
     }
-    // === GUI Config END ===
 
-    ui_ex();
+    // Mount filesystem
+    sd_card_init();
+    f_mount(&fs, "", 1);
+    
+
+    // filename = "vaudeville-villain.wav";
+    // filename = "vaudeville-villain-8.wav";
+    filename = "sun-ship.wav";
+    source_index = 0;
+    source_size = wav_get_size(filename);
+
+    open_wav(filename, WAV_HEADER_OFFSET);
+
+    loop = true;
+    sampling = false;
+    buffer_to_load = 0;
+    // source = adc_source;
+
+    reset_audio_buffer_0(0);
+    reset_audio_buffer_0(1);
+
+
+    
+    // Set PendSV to the lowest priority so it doesn't block hardware ISRs
+    NVIC_SetPriority(PendSV_IRQn, 0xFF);
+
+
+    // Enable the DMA channel to initiate transfer + Start the timer for the PWM
+    NVIC_SetPriority(GPDMA0_0_IRQn, 1U);
+    NVIC_EnableIRQ(GPDMA0_0_IRQn); // one channel for now
+    
+    /////////////////////
+    NVIC_SetPriority(GPDMA1_0_IRQn, 1U);
+    NVIC_EnableIRQ(GPDMA1_0_IRQn);
+    /////////////////////
+
+    XMC_DMA_CH_EnableEvent(DMA_CH0_HW, CCU4_DMA_CH0, XMC_DMA_CH_EVENT_BLOCK_TRANSFER_COMPLETE); // Enables Block Transfer Event
+
+    XMC_DMA_CH_EnableEvent(DMA_CH4_HW, CCU4_DMA_CH4, XMC_DMA_CH_EVENT_BLOCK_TRANSFER_COMPLETE); // Enables Block Transfer Event
+
+    /////////////////////
+    XMC_DMA_CH_EnableEvent(XMC_DMA0, CCU4_1_DMA_CH, XMC_DMA_CH_EVENT_BLOCK_TRANSFER_COMPLETE); // Enables Block Transfer Event
+    XMC_DMA_CH_EnableEvent(XMC_DMA0, CCU4_3_DMA_CH, XMC_DMA_CH_EVENT_BLOCK_TRANSFER_COMPLETE); // Enables Block Transfer Event
+    XMC_DMA_CH_EnableEvent(XMC_DMA0, CCU4_4_DMA_CH, XMC_DMA_CH_EVENT_BLOCK_TRANSFER_COMPLETE); // Enables Block Transfer Event
+    XMC_DMA_CH_EnableEvent(XMC_DMA0, CCU4_6_DMA_CH, XMC_DMA_CH_EVENT_BLOCK_TRANSFER_COMPLETE); // Enables Block Transfer Event
+    // XMC_DMA_CH_EnableEvent(XMC_DMA0, CCU4_7_DMA_CH, XMC_DMA_CH_EVENT_BLOCK_TRANSFER_COMPLETE); // Enables Block Transfer Event
+
+    XMC_DMA_CH_EnableEvent(XMC_DMA1, CCU4_5_DMA_CH, XMC_DMA_CH_EVENT_BLOCK_TRANSFER_COMPLETE); // Enables Block Transfer Event
+    /////////////////////
+
+    XMC_DMA_CH_Enable(DMA_CH0_HW, CCU4_DMA_CH0);            // Enable the DMA for timer compare registers
+
+    XMC_DMA_CH_SetDestinationAddress(XMC_DMA0, CCU4_DMA_CH4, (uint32_t) ccu4_2_dest);
+    XMC_DMA_CH_SetSourceAddress(XMC_DMA0, CCU4_DMA_CH4, (uint32_t) source_buffer_ccu4_2);
+    XMC_DMA_CH_Enable(DMA_CH4_HW, CCU4_DMA_CH4); 
+
+    /////////////////////
+    XMC_DMA_CH_SetDestinationAddress(XMC_DMA0, CCU4_1_DMA_CH, (uint32_t) ccu4_1_dest);
+    XMC_DMA_CH_SetSourceAddress(XMC_DMA0, CCU4_1_DMA_CH, (uint32_t) source_buffer_ccu4_1);
+    XMC_DMA_CH_Enable(XMC_DMA0, CCU4_1_DMA_CH);
+
+    XMC_DMA_CH_SetDestinationAddress(XMC_DMA0, CCU4_3_DMA_CH, (uint32_t) ccu4_3_dest);
+    XMC_DMA_CH_SetSourceAddress(XMC_DMA0, CCU4_3_DMA_CH, (uint32_t) source_buffer_ccu4_3);
+    XMC_DMA_CH_Enable(XMC_DMA0, CCU4_3_DMA_CH);
+
+    XMC_DMA_CH_SetDestinationAddress(XMC_DMA0, CCU4_4_DMA_CH, (uint32_t) ccu4_4_dest);
+    XMC_DMA_CH_SetSourceAddress(XMC_DMA0, CCU4_4_DMA_CH, (uint32_t) source_buffer_ccu4_4);
+    XMC_DMA_CH_Enable(XMC_DMA0, CCU4_4_DMA_CH);
+
+    XMC_DMA_CH_SetDestinationAddress(XMC_DMA1, CCU4_5_DMA_CH, (uint32_t) ccu4_5_dest);
+    XMC_DMA_CH_SetSourceAddress(XMC_DMA1, CCU4_5_DMA_CH, (uint32_t) source_buffer_ccu4_5);
+    XMC_DMA_CH_Enable(XMC_DMA1, CCU4_5_DMA_CH);
+
+    XMC_DMA_CH_SetDestinationAddress(XMC_DMA0, CCU4_6_DMA_CH, (uint32_t) ccu4_6_dest);
+    XMC_DMA_CH_SetSourceAddress(XMC_DMA0, CCU4_6_DMA_CH, (uint32_t) source_buffer_ccu4_6);
+    XMC_DMA_CH_Enable(XMC_DMA0, CCU4_6_DMA_CH);
+
+    // I will try to see if I can get this last channel working (I will have to manually alter the DMA init)
+    // XMC_DMA_CH_SetDestinationAddress(XMC_DMA0, CCU4_7_DMA_CH, (uint32_t) ccu4_7_dest);
+    // XMC_DMA_CH_SetSourceAddress(XMC_DMA0, CCU4_7_DMA_CH, (uint32_t) source_buffer_ccu4_7);
+    // XMC_DMA_CH_Enable(XMC_DMA0, CCU4_7_DMA_CH);
+    /////////////////////
+
+    // // XMC_DMA_CH_Enable(DMA_CH1_HW, SHADOW_TRANSFER_DMA_CH1); // Enable the DMA for the shadow transfer enable
+    // gcss_refresh_dma_init();
+
+    // XMC_CCU4_SLICE_StartTimer(CCU40_CC41); // Start the PWM_MASTER_CLOCK (which triggers the PWM_OUTPUT which is configured as one shot)
+    
+    // read_wav_segment(filename, source_index + WAV_HEADER_OFFSET, 256 * 2, source_buffer[buffer_to_load]);
+    // buffer_to_load = !buffer_to_load;
+    //dma_load_source_audio(ADC_DMA_CH2_HW, ADC_DMA_CH2, (uint32_t) source, (uint32_t)source_buffer[buffer_to_load]); // NEED TO FIX THIS LINE, PRETTY SURE ITS THE WRONG DMA group (OLD)
+    
+    // read_wav_segment(filename, source_index + WAV_HEADER_OFFSET, 256, source_buffer[buffer_to_load]);
+    read_wav_segment (filename, (source_index * 2) + WAV_HEADER_OFFSET, 256 * 2, source_buffer[buffer_to_load]);
+    buffer_to_load = !buffer_to_load;
+    buffer_filled = true;
+
+    NVIC_SetPriority(CCU80_0_IRQn, 0U);
+    NVIC_EnableIRQ(CCU80_0_IRQn); // one channel for now
+    XMC_CCU8_SLICE_StartTimer(CCU80_CC80);
+
+    // read_wav_segment(filename, source_index + WAV_HEADER_OFFSET, 256 * 2, source_buffer[buffer_to_load]);
+
+    // XMC_CCU8_SLICE_SetInterruptNode(CCU80_CC80, XMC_CCU8_SLICE_IRQ_ID_PERIOD_MATCH, XMC_CCU8_SLICE_SR_ID_0);
+    // XMC_CCU8_SLICE_EnableEvent(CCU80_CC80, XMC_CCU8_SLICE_IRQ_ID_PERIOD_MATCH);
+    // XMC_CCU8_SLICE_StartTimer(CCU80_CC80);
+
+    // dma_load_source_audio(DMA_CH3_HW, SOURCE_DMA_CH3, (uint32_t) source, (uint32_t)source_buffer[buffer_to_load]); // DMA fills source_buffer[0]
+    // dma_load_source_audio(ADC_DMA_CH2_HW, ADC_DMA_CH2, (uint32_t) source, (uint32_t)source_buffer[buffer_to_load]); // DMA fills source_buffer[0]
+    
+    // XMC_CCU4_SLICE_StartTimer(CCU40_CC41); // Start the PWM_MASTER_CLOCK (which triggers the PWM_OUTPUT which is configured as one shot)
+
+    // dma_load_source_audio(DMA_CH2_HW, SOURCE_DMA_CH2, (uint32_t) adc_source, (uint32_t)source_buffer[buffer_to_load]); // DMA fills source_buffer[0]
+
+    while (true){
+
+        // // This just prints out compare values so we can see it on the serial monitor (this is because using the debugger messes up how the code runs)
+        // XMC_Delay(1000);
+        // uint32_t val0 = *compare_val_0;
+        // uint32_t val1 = *compare_val_1;
+
+        // printf("%ld, %ld\n", val0, val1);
+
+    }
+    //////////////////////////////
+
+    loop = true;
+
+    buffer_to_load = 0;
+
+    filename = "get-got-.wav";
+    source_index = 44;
+    source_size = wav_get_size(filename); // piano_note_bin_len size in bytes / 2 bytes per 16 bit val
+    
+    reset_audio_buffer_0(0);
+    reset_audio_buffer_0(1);
+
+    read_wav_segment(filename, source_index, 256, source_buffer[buffer_to_load]);
+    // dma_load_source_audio(DMA_CH2_HW, SOURCE_DMA_CH2, (uint32_t) piano_note_bin, (uint32_t)source_buffer[buffer_to_load]); // DMA fills source_buffer[0]
+
+    // Enable the DMA channel to initiate transfer + Start the timer for the PWM
+    NVIC_EnableIRQ(GPDMA0_0_IRQn); // one channel for now
+    XMC_DMA_CH_EnableEvent(DMA_CH0_HW, CCU4_DMA_CH0, XMC_DMA_CH_EVENT_BLOCK_TRANSFER_COMPLETE); // Enables Block Transfer Event
+    XMC_DMA_CH_Enable(DMA_CH0_HW, CCU4_DMA_CH0);            // Enable the DMA for timer compare registers
+    XMC_DMA_CH_Enable(DMA_CH1_HW, SHADOW_TRANSFER_DMA_CH1); // Enable the DMA for the shadow transfer enable
+    // XMC_CCU4_SLICE_StartTimer(CCU40_CC40); // Start the PWM
+    XMC_CCU4_SLICE_StartTimer(CCU40_CC41); // Start the PWM_MASTER_CLOCK (which triggers the PWM_OUTPUT which is configured as one shot)
+// G0RES0
+
+    while(true){
+        
+        // __DSB(); // Data Synchronization Barrier
+        // __WFI(); // Wait For Interrupt
+    }
 
     
 }
