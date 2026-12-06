@@ -116,11 +116,15 @@ volatile uint8_t buffer_to_load = 0;
 volatile bool loop = false;
 volatile bool sampling = false;
 
+volatile bool stop_audio = false;
+
 uint32_t shadow_transfer_enable = CCU4_GCSS_S0SE_Msk;
 
 // These are aliases for source and destination addresses that the XMC configurator will use for the DMA channel
 uint32_t *shadow_transfer_src_ptr = &shadow_transfer_enable;
 uint32_t *shadow_transfer_dst_ptr = (uint32_t *)&(CCU40->GCSS);
+
+Encoder encoder, vol_encoder;
 
 // __attribute__((aligned(32))) XMC_DMA_LLI_t dma_ll_ccu4[2] =
 // {
@@ -315,9 +319,12 @@ uint16_t voltage_to_compare_val_edge_aligned(int16_t voltage_val){ // This is a 
 
 }
 
-volatile float volume = 1.5f;
+volatile float volume = 1.0f;
 
 void fill_buffer(uint32_t buffer_index){
+
+    encoder_read(&vol_encoder);
+    volume = 0.1f * vol_encoder.pos;
 
     for (int i = 0; i < NUM_SAMPLES; i++) {
         
@@ -441,7 +448,7 @@ void gpdma_0_ch_0_EventHandler(XMC_DMA_CH_EVENT_t event){
     audio_buffer_filled = false;
     source_buffer_filled = false;
 
-    if (source_index < source_size || sampling) {
+    if ((source_index < source_size || sampling) && !stop_audio) {
 
         // while (XMC_DMA_CH_IsEnabled(DMA_CH2_HW, SOURCE_DMA_CH2) || XMC_DMA_CH_IsEnabled(DMA_CH3_HW, SOURCE_DMA_CH3)){} // Just to make sure DMA is finished
         
@@ -456,13 +463,13 @@ void gpdma_0_ch_0_EventHandler(XMC_DMA_CH_EVENT_t event){
         //dma_load_source_audio(DMA_CH2_HW, SOURCE_DMA_CH2, (uint32_t)(piano_note_bin + ((source_index + 256) * 2)), (uint32_t) source_buffer[buffer_to_load]);
 
     }
-    else if (loop) {
+    else if (loop && !stop_audio) {
     
         source_index = WAV_HEADER_OFFSET;
+        move_to_wav(WAV_HEADER_OFFSET);
         // move_to_wav(WAV_HEADER_OFFSET); ADD THIS FUNCTION LATER
 
         // dma_load_source_audio(DMA_CH2_HW, SOURCE_DMA_CH2, (uint32_t)(piano_note_bin), (uint32_t) source_buffer[buffer_to_load]);
-
 
     }
     else { // Stop Output
@@ -471,542 +478,19 @@ void gpdma_0_ch_0_EventHandler(XMC_DMA_CH_EVENT_t event){
         disable_dmas();
         reset_dmas();
 
-        reset_audio_buffer_0(0);
-        reset_audio_buffer_0(1);
-        reset_audio_buffer_0(2);
-        reset_audio_buffer_0(3);
+        // reset_audio_buffer_0(0);
+        // reset_audio_buffer_0(1);
+        // reset_audio_buffer_0(2);
+        // reset_audio_buffer_0(3);
 
-        buffer_to_load = 0;
+        // buffer_to_load = 0;
 
-        close_wav(); // This is if we are playing audio from the SD card
+        close_wav();
+        stop_audio = false;
 
         return;
 
     }
 
     // This triggers the PendSV interrupt where the audio will get processed (it is the lowest priority interrupt)
-    SCB->ICSR |= SCB_ICSR_PENDSVSET_Msk; // I don't really know what this means (I just found this online)
-
-
-    return;
-
-}
-
-// Pass DMA interrupts to the library, which calls our callback.
-void GPDMA0_0_IRQHandler(void){
-   XMC_DMA_IRQHandler(XMC_DMA0);
-}
-
-void GPDMA1_0_IRQHandler(void){
-   XMC_DMA_IRQHandler(XMC_DMA1);
-}
-
-#define GCSS_ALL (CCU4_GCSS_S0SE_Msk | CCU4_GCSS_S1SE_Msk | CCU4_GCSS_S2SE_Msk | CCU4_GCSS_S3SE_Msk)
-
-volatile uint32_t* ccu4_gcss0 = (uint32_t *)&(CCU40->GCSS);
-volatile uint32_t* ccu4_gcss1 = (uint32_t *)&(CCU41->GCSS);
-volatile uint32_t* ccu4_gcss2 = (uint32_t *)&(CCU42->GCSS);
-volatile uint32_t* ccu4_gcss3 = (uint32_t *)&(CCU43->GCSS);
-
-void CCU80_0_IRQHandler(XMC_CCU8_SLICE_EVENT_t event){
-    *ccu4_gcss0 = GCSS_ALL;
-    *ccu4_gcss1 = GCSS_ALL;
-    *ccu4_gcss2 = GCSS_ALL;
-    *ccu4_gcss3 = GCSS_ALL;
-}
-
-// volatile uint32_t* compare_val_0 = (uint32_t *)&(CCU40_CC40->CR);
-// volatile uint32_t* compare_val_1 = (uint32_t *)&(CCU41_CC40->CR);
-
-volatile int16_t phase_offset_degrees = 0; // Should range from (-180,180) exclusive
-
-volatile uint32_t* pwm_master0 = (uint32_t*)&CCU40_CC41->CRS;
-volatile uint32_t* pwm_master1 = (uint32_t*)&CCU40_CC43->CRS;
-volatile uint32_t* pwm_master2 = (uint32_t*)&CCU41_CC41->CRS;
-volatile uint32_t* pwm_master3 = (uint32_t*)&CCU41_CC43->CRS;
-volatile uint32_t* pwm_master4 = (uint32_t*)&CCU42_CC41->CRS;
-volatile uint32_t* pwm_master5 = (uint32_t*)&CCU42_CC43->CRS;
-volatile uint32_t* pwm_master6 = (uint32_t*)&CCU43_CC41->CRS;
-volatile uint32_t* pwm_master7 = (uint32_t*)&CCU43_CC43->CRS;
-
-
-void add_phase_delay(){
-    // stop_timers();
-    int16_t ticks = phase_offset_degrees * (3600 / 360);
-    int16_t offset = 0;
-
-    if (phase_offset_degrees > 0) {
-        
-        *pwm_master0 = offset;
-        offset += ticks;
-        *pwm_master1 = offset;
-        offset += ticks;
-        *pwm_master2 = offset;
-        offset += ticks;
-        *pwm_master3 = offset;
-        offset += ticks;
-        *pwm_master4 = offset;
-        offset += ticks;
-        *pwm_master5 = offset;
-        offset += ticks;
-        *pwm_master6 = offset;
-        offset += ticks;
-        *pwm_master7 = offset;
-        offset += ticks;
-    }
-    else if (phase_offset_degrees < 0) {
-        *pwm_master7 = offset;
-        offset += ticks;
-        *pwm_master6 = offset;
-        offset += ticks;
-        *pwm_master5 = offset;
-        offset += ticks;
-        *pwm_master4 = offset;
-        offset += ticks;
-        *pwm_master3 = offset;
-        offset += ticks;
-        *pwm_master2 = offset;
-        offset += ticks;
-        *pwm_master1 = offset;
-        offset += ticks;
-        *pwm_master0 = offset;
-        offset += ticks;
-
-    }
-
-    *ccu4_gcss0 = GCSS_ALL;
-    *ccu4_gcss1 = GCSS_ALL;
-    *ccu4_gcss2 = GCSS_ALL;
-    *ccu4_gcss3 = GCSS_ALL;
-    
-
-}
-
-void PendSV_Handler(void) {
-
-    uint8_t next_buffer_to_load = (buffer_to_load + 1) % 4;
-
-    // read_wav_segment (filename, (source_index * 2) + WAV_HEADER_OFFSET, 512, source_buffer[buffer_to_load]); // 256 16-bit samples (512 bytes in total)
-    read_wav_segment (filename, (source_index * 2) + WAV_HEADER_OFFSET, 512, source_buffer[next_buffer_to_load]); // 256 16-bit samples (512 bytes in total)
-    source_buffer_filled = true;
-    // buffer_to_load = !buffer_to_load;
-    // buffer_to_load = (buffer_to_load + 1) % 4;
-    fill_buffer(buffer_to_load);
-    audio_buffer_filled = true;
-    buffer_to_load = next_buffer_to_load;
-
-    ////////////////////////////////////////////////////////////////////////////////////
-    // uint32_t val = XMC_VADC_GROUP_GetResult(VADC_G0, 0);
-    // val += XMC_VADC_GROUP_GetResult(VADC_G0, 0);
-    // val += XMC_VADC_GROUP_GetResult(VADC_G0, 0);
-    // val += XMC_VADC_GROUP_GetResult(VADC_G0, 0);
-    // val += XMC_VADC_GROUP_GetResult(VADC_G0, 0);
-    // val += XMC_VADC_GROUP_GetResult(VADC_G0, 0);
-
-    // val /= 6;
-    // val = (float) val * (360.0f / 4095.0f);
-
-    // phase_offset_degrees = (int) val - (int) 180;
-    ////////////////////////////////////////////////////////////////////////////////////
-
-}
-
-// uint16_t period_val = 3599;
-uint16_t period_val = 65535;
-uint16_t comp_val = 1799;
-
-static FATFS fs;
-
-void set_up_timers(){
-    XMC_CCU4_SLICE_SetTimerPeriodMatch(CCU40_CC41, period_val);
-    XMC_CCU4_SLICE_SetTimerPeriodMatch(CCU40_CC43, period_val);
-    XMC_CCU4_SLICE_SetTimerPeriodMatch(CCU41_CC41, period_val);
-    XMC_CCU4_SLICE_SetTimerPeriodMatch(CCU41_CC43, period_val);
-    XMC_CCU4_SLICE_SetTimerPeriodMatch(CCU42_CC41, period_val);
-    XMC_CCU4_SLICE_SetTimerPeriodMatch(CCU42_CC43, period_val);
-    XMC_CCU4_SLICE_SetTimerPeriodMatch(CCU43_CC41, period_val);
-    XMC_CCU4_SLICE_SetTimerPeriodMatch(CCU43_CC43, period_val);
-
-    XMC_CCU4_SLICE_SetTimerCompareMatch(CCU40_CC41, 0);
-    // XMC_CCU4_SLICE_SetTimerCompareMatch(CCU40_CC43, 2369);
-    // XMC_CCU4_SLICE_SetTimerCompareMatch(CCU41_CC41, 4738);
-    // XMC_CCU4_SLICE_SetTimerCompareMatch(CCU41_CC43, 7108);
-    // XMC_CCU4_SLICE_SetTimerCompareMatch(CCU42_CC41, 9477);
-    // XMC_CCU4_SLICE_SetTimerCompareMatch(CCU42_CC43, 11846);
-    // XMC_CCU4_SLICE_SetTimerCompareMatch(CCU43_CC41, 14215);
-    // XMC_CCU4_SLICE_SetTimerCompareMatch(CCU43_CC43, 16584);
-    XMC_CCU4_SLICE_SetTimerCompareMatch(CCU40_CC43, 1793);
-    XMC_CCU4_SLICE_SetTimerCompareMatch(CCU41_CC41, 3586);
-    XMC_CCU4_SLICE_SetTimerCompareMatch(CCU41_CC43, 5379);
-    XMC_CCU4_SLICE_SetTimerCompareMatch(CCU42_CC41, 7171);
-    XMC_CCU4_SLICE_SetTimerCompareMatch(CCU42_CC43, 8964);
-    XMC_CCU4_SLICE_SetTimerCompareMatch(CCU43_CC41, 10757);
-    XMC_CCU4_SLICE_SetTimerCompareMatch(CCU43_CC43, 16584);
-
-    *ccu4_gcss0 = GCSS_ALL;
-    *ccu4_gcss1 = GCSS_ALL;
-    *ccu4_gcss2 = GCSS_ALL;
-    *ccu4_gcss3 = GCSS_ALL;
-}
-
-char list_files[50][256];
-int file_list_size = 0;
-
-int step_list_files() {
-    DIR dir;
-    FILINFO info;
-
-    FRESULT fr = f_opendir(&dir, "/");
-    if (fr != FR_OK)
-    {
-        // halt_on_error("f_opendir", fr);
-        return -1;
-    }
-
-    int i = 0;
-
-    for (;;)
-    {
-        fr = f_readdir(&dir, &info);
-        char character = info.fname[0];
-
-        if ((fr != FR_OK) || info.fname[0] == '\0') break;  /* error or end of folder */
- 
-        else if (!(info.fattrib & AM_DIR) && (info.fname[0] != '.')) {
-            strcpy(list_files[i], info.fname);
-            // list_files[i] = info.fname;
-            ++i;
-        }
-    }
-
-    f_closedir(&dir);
-    file_list_size = i;
-    return i;
-}
-
-int main(void)
- {
-    cy_rslt_t result;
-
-    /* Initialize the device and board peripherals */
-    result = cybsp_init();
-    if (result != CY_RSLT_SUCCESS)
-    {
-        CY_ASSERT(0);
-    }
-
-    // Mount filesystem
-    sd_card_init();
-    f_mount(&fs, "", 1);
-
-    // This is the UI part.
-    // char * list_files[50];
-    // int file_list_size;
-
-    file_list_size = step_list_files(list_files);
-
-    int MAX_VOLUME = 20; // Generated by ChatGPT (12/6)
-    int MIN_VOLUME = 0;
-
-    Encoder encoder, vol_encoder;
-    encoder_init(&encoder, 3, 7, 1, 10, 1, 0, 5, 0, 2);
-    encoder_init(&vol_encoder, 2, 13, 5, 10, 14, 9, MAX_VOLUME, MIN_VOLUME, MAX_VOLUME); // Generated by ChatGPT (12/6): start at max (20) to match volume = 1.5f
-
-    ui_start_up(list_files, file_list_size);
-
-    // Give every sample song a length of 20 seconds.
-    int song_lengths[MAX_FILES];
-
-    for (int i = 0; i < file_list_size; i++) {
-        // song_lengths[i] = 20; // This is temporary
-        song_lengths[i] = wav_get_size(list_files[i]) / 80000;
-    }
-
-    load_times(song_lengths);
-
-    // Main loop: scroll while nothing is playing, then select and play.
-    int select = -1;
-    while(1) {
-        if(get_active_file() == -1) {
-            ui_scroll(&encoder);
-        }
-        select = ui_select(&encoder);
-        if(select != -1) {
-            break;
-        }
-    }
-    
-
-    // filename = "vaudeville-villain.wav";
-    // filename = "vaudeville-villain-8.wav";
-    // filename = "mozart.wav";
-    filename = list_files[select];
-    source_index = 0;
-    source_size = wav_get_size(filename);
-
-    open_wav(filename, WAV_HEADER_OFFSET);
-
-    loop = true;
-    sampling = false;
-    buffer_to_load = 0;
-    // source = adc_source;
-    
-    set_up_timers(); // This is temporary
-
-    reset_audio_buffer_0(0);
-    reset_audio_buffer_0(1);
-    reset_audio_buffer_0(2);
-    reset_audio_buffer_0(3);
-
-    init_dmas_and_events();
-    enable_dmas();
-
-    read_wav_segment (filename, (source_index * 2) + WAV_HEADER_OFFSET, 256 * 2, source_buffer[buffer_to_load]);
-    // buffer_to_load = !buffer_to_load;
-    // buffer_to_load = (buffer_to_load + 1) % 4; 
-    source_buffer_filled = true;
-    buffer_being_played = 0;
-
-    XMC_CCU8_SLICE_StartTimer(CCU80_CC80);
-
-    ui_play(&encoder, &vol_encoder); // Generated by ChatGPT (12/6)
-
-    while (true){
-
-        // // This just prints out compare values so we can see it on the serial monitor (this is because using the debugger messes up how the code runs)
-        // XMC_Delay(1000);
-        // uint32_t val0 = *compare_val_0;
-        // uint32_t val1 = *compare_val_1;
-
-        // printf("%ld, %ld\n", val0, val1);
-
-    }
-    //////////////////////////////
-
-    loop = true;
-
-    buffer_to_load = 0;
-
-    filename = "get-got-.wav";
-    source_index = 44;
-    source_size = wav_get_size(filename); // piano_note_bin_len size in bytes / 2 bytes per 16 bit val
-    
-    reset_audio_buffer_0(0);
-    reset_audio_buffer_0(1);
-
-    read_wav_segment(filename, source_index, 256, source_buffer[buffer_to_load]);
-    // dma_load_source_audio(DMA_CH2_HW, SOURCE_DMA_CH2, (uint32_t) piano_note_bin, (uint32_t)source_buffer[buffer_to_load]); // DMA fills source_buffer[0]
-
-    // Enable the DMA channel to initiate transfer + Start the timer for the PWM
-    NVIC_EnableIRQ(GPDMA0_0_IRQn); // one channel for now
-    XMC_DMA_CH_EnableEvent(DMA_CH0_HW, CCU4_DMA_CH0, XMC_DMA_CH_EVENT_BLOCK_TRANSFER_COMPLETE); // Enables Block Transfer Event
-    XMC_DMA_CH_Enable(DMA_CH0_HW, CCU4_DMA_CH0);            // Enable the DMA for timer compare registers
-    XMC_DMA_CH_Enable(DMA_CH1_HW, SHADOW_TRANSFER_DMA_CH1); // Enable the DMA for the shadow transfer enable
-    // XMC_CCU4_SLICE_StartTimer(CCU40_CC40); // Start the PWM
-    XMC_CCU4_SLICE_StartTimer(CCU40_CC41); // Start the PWM_MASTER_CLOCK (which triggers the PWM_OUTPUT which is configured as one shot)
-// G0RES0
-
-    while(true){
-        
-        // __DSB(); // Data Synchronization Barrier
-        // __WFI(); // Wait For Interrupt
-    }
-
-    
-}
-
-void stop_timers(){
-    // Will probably change this to just the timers that actually are still running
-    XMC_CCU8_SLICE_StopTimer(CCU80_CC80);
-
-    XMC_CCU4_SLICE_StopTimer(CCU40_CC40);
-    XMC_CCU4_SLICE_StopTimer(CCU40_CC41);
-    XMC_CCU4_SLICE_StopTimer(CCU40_CC42);
-    XMC_CCU4_SLICE_StopTimer(CCU40_CC43);
-    XMC_CCU4_SLICE_StopTimer(CCU41_CC40);
-    XMC_CCU4_SLICE_StopTimer(CCU41_CC41);
-    XMC_CCU4_SLICE_StopTimer(CCU41_CC42);
-    XMC_CCU4_SLICE_StopTimer(CCU41_CC43);
-    XMC_CCU4_SLICE_StopTimer(CCU42_CC40);
-    XMC_CCU4_SLICE_StopTimer(CCU42_CC41);
-    XMC_CCU4_SLICE_StopTimer(CCU42_CC42);
-    XMC_CCU4_SLICE_StopTimer(CCU42_CC43);
-    XMC_CCU4_SLICE_StopTimer(CCU43_CC40);
-    XMC_CCU4_SLICE_StopTimer(CCU43_CC41);
-    XMC_CCU4_SLICE_StopTimer(CCU43_CC42);
-    XMC_CCU4_SLICE_StopTimer(CCU43_CC43);
-
-}
-
-
-
-void init_dmas_and_events(){
-
-    // Set PendSV to the lowest priority so it doesn't block hardware ISRs
-    NVIC_SetPriority(PendSV_IRQn, 0xFF);
-
-    // Enable the DMA channel to initiate transfer + Start the timer for the PWM
-    NVIC_SetPriority(GPDMA0_0_IRQn, 1U);
-    NVIC_EnableIRQ(GPDMA0_0_IRQn); // one channel for now
-    
-    NVIC_SetPriority(GPDMA1_0_IRQn, 1U);
-    NVIC_EnableIRQ(GPDMA1_0_IRQn);
-
-
-    NVIC_SetPriority(CCU80_0_IRQn, 0U);
-    NVIC_EnableIRQ(CCU80_0_IRQn);
-
-
-    XMC_DMA_CH_EnableEvent(DMA_CH0_HW, CCU4_DMA_CH0, XMC_DMA_CH_EVENT_BLOCK_TRANSFER_COMPLETE); // Enables Block Transfer Event
-    XMC_DMA_CH_EnableEvent(DMA_CH4_HW, CCU4_DMA_CH4, XMC_DMA_CH_EVENT_BLOCK_TRANSFER_COMPLETE); // Enables Block Transfer Event
-    XMC_DMA_CH_EnableEvent(XMC_DMA0, CCU4_1_DMA_CH, XMC_DMA_CH_EVENT_BLOCK_TRANSFER_COMPLETE); // Enables Block Transfer Event
-    XMC_DMA_CH_EnableEvent(XMC_DMA0, CCU4_3_DMA_CH, XMC_DMA_CH_EVENT_BLOCK_TRANSFER_COMPLETE); // Enables Block Transfer Event
-    XMC_DMA_CH_EnableEvent(XMC_DMA0, CCU4_4_DMA_CH, XMC_DMA_CH_EVENT_BLOCK_TRANSFER_COMPLETE); // Enables Block Transfer Event
-    XMC_DMA_CH_EnableEvent(XMC_DMA0, CCU4_6_DMA_CH, XMC_DMA_CH_EVENT_BLOCK_TRANSFER_COMPLETE); // Enables Block Transfer Event
-    // XMC_DMA_CH_EnableEvent(XMC_DMA0, CCU4_7_DMA_CH, XMC_DMA_CH_EVENT_BLOCK_TRANSFER_COMPLETE); // Enables Block Transfer Event
-    XMC_DMA_CH_EnableEvent(XMC_DMA1, CCU4_5_DMA_CH, XMC_DMA_CH_EVENT_BLOCK_TRANSFER_COMPLETE); // Enables Block Transfer Event
-
-    reset_dmas();
-
-}
-
-void enable_dmas(){
-    XMC_DMA_CH_Enable(DMA_CH0_HW, CCU4_DMA_CH0);            // Enable the DMA for timer compare registers
-    XMC_DMA_CH_Enable(DMA_CH4_HW, CCU4_DMA_CH4);
-    XMC_DMA_CH_Enable(XMC_DMA0, CCU4_1_DMA_CH);
-    XMC_DMA_CH_Enable(XMC_DMA0, CCU4_3_DMA_CH);
-    XMC_DMA_CH_Enable(XMC_DMA0, CCU4_4_DMA_CH);
-    XMC_DMA_CH_Enable(XMC_DMA1, CCU4_5_DMA_CH);
-    XMC_DMA_CH_Enable(XMC_DMA0, CCU4_6_DMA_CH);
-    // XMC_DMA_CH_Enable(XMC_DMA0, CCU4_7_DMA_CH);
-}
-
-void disable_dmas(){
-    XMC_DMA_CH_Disable(DMA_CH0_HW, CCU4_DMA_CH0);            // Enable the DMA for timer compare registers
-    XMC_DMA_CH_Disable(DMA_CH4_HW, CCU4_DMA_CH4);
-    XMC_DMA_CH_Disable(XMC_DMA0, CCU4_1_DMA_CH);
-    XMC_DMA_CH_Disable(XMC_DMA0, CCU4_3_DMA_CH);
-    XMC_DMA_CH_Disable(XMC_DMA0, CCU4_4_DMA_CH);
-    XMC_DMA_CH_Disable(XMC_DMA1, CCU4_5_DMA_CH);
-    XMC_DMA_CH_Disable(XMC_DMA0, CCU4_6_DMA_CH);
-    // XMC_DMA_CH_Enable(XMC_DMA0, CCU4_7_DMA_CH);
-}
-
-void reset_dmas(){
-
-    XMC_DMA_CH_SetDestinationAddress(XMC_DMA0, CCU4_DMA_CH4, (uint32_t) ccu4_2_dest);
-    XMC_DMA_CH_SetSourceAddress(XMC_DMA0, CCU4_DMA_CH4, (uint32_t) source_buffer_ccu4_2);
-
-    XMC_DMA_CH_SetDestinationAddress(XMC_DMA0, CCU4_1_DMA_CH, (uint32_t) ccu4_1_dest);
-    XMC_DMA_CH_SetSourceAddress(XMC_DMA0, CCU4_1_DMA_CH, (uint32_t) source_buffer_ccu4_1);
-
-    XMC_DMA_CH_SetDestinationAddress(XMC_DMA0, CCU4_3_DMA_CH, (uint32_t) ccu4_3_dest);
-    XMC_DMA_CH_SetSourceAddress(XMC_DMA0, CCU4_3_DMA_CH, (uint32_t) source_buffer_ccu4_3);
-
-    XMC_DMA_CH_SetDestinationAddress(XMC_DMA0, CCU4_4_DMA_CH, (uint32_t) ccu4_4_dest);
-    XMC_DMA_CH_SetSourceAddress(XMC_DMA0, CCU4_4_DMA_CH, (uint32_t) source_buffer_ccu4_4);
-
-    XMC_DMA_CH_SetDestinationAddress(XMC_DMA1, CCU4_5_DMA_CH, (uint32_t) ccu4_5_dest);
-    XMC_DMA_CH_SetSourceAddress(XMC_DMA1, CCU4_5_DMA_CH, (uint32_t) source_buffer_ccu4_5);
-
-    XMC_DMA_CH_SetDestinationAddress(XMC_DMA0, CCU4_6_DMA_CH, (uint32_t) ccu4_6_dest);
-    XMC_DMA_CH_SetSourceAddress(XMC_DMA0, CCU4_6_DMA_CH, (uint32_t) source_buffer_ccu4_6);
-
-    // I will try to see if I can get this last channel working (I will have to manually alter the DMA init)
-
-    // XMC_DMA_CH_SetDestinationAddress(XMC_DMA0, CCU4_7_DMA_CH, (uint32_t) ccu4_7_dest);
-    // XMC_DMA_CH_SetSourceAddress(XMC_DMA0, CCU4_7_DMA_CH, (uint32_t) source_buffer_ccu4_7);
-
-}
-
-
-void gpdma_0_ch_1_EventHandler(XMC_DMA_CH_EVENT_t event) {
-    /* 1. Clear the block and transfer complete interrupt flags */
-    XMC_DMA_CH_ClearEventStatus(XMC_DMA0, CCU4_4_DMA_CH, XMC_DMA_CH_EVENT_TRANSFER_COMPLETE | XMC_DMA_CH_EVENT_BLOCK_TRANSFER_COMPLETE);
-    XMC_DMA_CH_SetDestinationAddress(XMC_DMA0, CCU4_4_DMA_CH, (uint32_t) ccu4_4_dest);
-    XMC_DMA_CH_SetSourceAddress(XMC_DMA0, CCU4_4_DMA_CH, (uint32_t) source_buffer_ccu4_4);
-    XMC_DMA_CH_Enable(XMC_DMA0, CCU4_4_DMA_CH);
-}
-
-void gpdma_0_ch_2_EventHandler(XMC_DMA_CH_EVENT_t event) {
-
-    /* 1. Clear the block and transfer complete interrupt flags */
-    XMC_DMA_CH_ClearEventStatus(XMC_DMA0, CCU4_1_DMA_CH, XMC_DMA_CH_EVENT_TRANSFER_COMPLETE | XMC_DMA_CH_EVENT_BLOCK_TRANSFER_COMPLETE);
-    XMC_DMA_CH_SetDestinationAddress(XMC_DMA0, CCU4_1_DMA_CH, (uint32_t) ccu4_1_dest);
-    XMC_DMA_CH_SetSourceAddress(XMC_DMA0, CCU4_1_DMA_CH, (uint32_t) source_buffer_ccu4_1);
-    XMC_DMA_CH_Enable(XMC_DMA0, CCU4_1_DMA_CH);
-}
-
-void gpdma_0_ch_5_EventHandler(XMC_DMA_CH_EVENT_t event) {
-
-    /* 1. Clear the block and transfer complete interrupt flags */
-    XMC_DMA_CH_ClearEventStatus(XMC_DMA0, CCU4_6_DMA_CH, XMC_DMA_CH_EVENT_TRANSFER_COMPLETE | XMC_DMA_CH_EVENT_BLOCK_TRANSFER_COMPLETE);
-    XMC_DMA_CH_SetDestinationAddress(XMC_DMA0, CCU4_6_DMA_CH, (uint32_t) ccu4_6_dest);
-    XMC_DMA_CH_SetSourceAddress(XMC_DMA0, CCU4_6_DMA_CH, (uint32_t) source_buffer_ccu4_6);
-    XMC_DMA_CH_Enable(XMC_DMA0, CCU4_6_DMA_CH);
-}
-
-void gpdma_0_ch_6_EventHandler(XMC_DMA_CH_EVENT_t event) {
-
-    /* 1. Clear the block and transfer complete interrupt flags */
-    XMC_DMA_CH_ClearEventStatus(XMC_DMA0, CCU4_3_DMA_CH, XMC_DMA_CH_EVENT_TRANSFER_COMPLETE | XMC_DMA_CH_EVENT_BLOCK_TRANSFER_COMPLETE);
-    XMC_DMA_CH_SetDestinationAddress(XMC_DMA0, CCU4_3_DMA_CH, (uint32_t) ccu4_3_dest);
-    XMC_DMA_CH_SetSourceAddress(XMC_DMA0, CCU4_3_DMA_CH, (uint32_t) source_buffer_ccu4_3);
-    XMC_DMA_CH_Enable(XMC_DMA0, CCU4_3_DMA_CH);
-}
-
-void gpdma_0_ch_7_EventHandler(XMC_DMA_CH_EVENT_t event) {
-
-
-    /* 1. Clear the block and transfer complete interrupt flags */
-    XMC_DMA_CH_ClearEventStatus(XMC_DMA0, CCU4_7_DMA_CH, XMC_DMA_CH_EVENT_TRANSFER_COMPLETE | XMC_DMA_CH_EVENT_BLOCK_TRANSFER_COMPLETE);
-    XMC_DMA_CH_SetDestinationAddress(XMC_DMA0, CCU4_7_DMA_CH, (uint32_t) ccu4_7_dest);
-    XMC_DMA_CH_SetSourceAddress(XMC_DMA0, CCU4_7_DMA_CH, (uint32_t) source_buffer_ccu4_7);
-    XMC_DMA_CH_Enable(XMC_DMA1, CCU4_7_DMA_CH);
-}
-
-void gpdma_1_ch_1_EventHandler(XMC_DMA_CH_EVENT_t event) {
-
-    /* 1. Clear the block and transfer complete interrupt flags */
-    XMC_DMA_CH_ClearEventStatus(XMC_DMA1, CCU4_5_DMA_CH, XMC_DMA_CH_EVENT_TRANSFER_COMPLETE | XMC_DMA_CH_EVENT_BLOCK_TRANSFER_COMPLETE);
-    XMC_DMA_CH_SetDestinationAddress(XMC_DMA1, CCU4_5_DMA_CH, (uint32_t) ccu4_5_dest);
-    XMC_DMA_CH_SetSourceAddress(XMC_DMA1, CCU4_5_DMA_CH, (uint32_t) source_buffer_ccu4_5);
-    XMC_DMA_CH_Enable(XMC_DMA1, CCU4_5_DMA_CH);
-}
-
-void gpdma_0_ch_4_EventHandler(XMC_DMA_CH_EVENT_t event) {
-    /* 1. Clear the block and transfer complete interrupt flags */
-    XMC_DMA_CH_ClearEventStatus(XMC_DMA0, CCU4_DMA_CH4, XMC_DMA_CH_EVENT_TRANSFER_COMPLETE | XMC_DMA_CH_EVENT_BLOCK_TRANSFER_COMPLETE);
-    XMC_DMA_CH_SetDestinationAddress(XMC_DMA0, CCU4_DMA_CH4, (uint32_t) ccu4_2_dest);
-    XMC_DMA_CH_SetSourceAddress(XMC_DMA0, CCU4_DMA_CH4, (uint32_t) source_buffer_ccu4_2);
-    XMC_DMA_CH_Enable(XMC_DMA0, CCU4_DMA_CH4);
-}
-
-/* [] END OF FILE */
-
-
-#define PWM_PERIOD_TICKS 3600
-static uint32_t duty_to_cr(float duty)
-{
-  if (duty < 0.0f) { duty = 0.0f; }
-  if (duty > 1.0f) { duty = 1.0f; }
-  uint32_t on_ticks = (uint32_t)((duty * (float)PWM_PERIOD_TICKS) + 0.5f);
-  if (on_ticks > PWM_PERIOD_TICKS) { on_ticks = PWM_PERIOD_TICKS; }
-  return PWM_PERIOD_TICKS - on_ticks;
-}
-
-void fill_buffer_with_sine(){
-    const float two_pi = 6.28318530718f;
-    #define BLOCK_SIZE 256
-    for (uint32_t k = 0U; k < BLOCK_SIZE; k++) {
-        float s = sinf(two_pi * ((float)k/2.0f)/( (float)BLOCK_SIZE));
-        uint32_t duty = duty_to_cr(0.50f + (0.40f * s));
-        audio_buffer_0[0][k] = duty / 2;
-    }
-
-    for (uint32_t k = 0U; k < BLOCK_SIZE; k++) {
-        float s = sinf(two_pi * ((float)(k + BLOCK_SIZE)/2.0f)/( (float)BLOCK_SIZE));
-        uint32_t duty = duty_to_cr(0.50f + (0.40f * s));
-        audio_buffer_0[1][k] = (duty / 2);
-    }
-}
+    SCB->ICSR |= 
