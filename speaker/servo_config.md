@@ -2,6 +2,8 @@ Created with Claude (12/08)
 
 # Configuring a Servo PWM Output in ModusToolbox
 
+[RDS3218 Datasheet](https://aifitlab.com/products/dsservo-rds3218-servo-motor)
+
 Use these settings to drive a hobby servo (tested with the RDS3218) from `CCU40` slice `CC40` on the XMC4700.
 
 ## Valid PWM Pins
