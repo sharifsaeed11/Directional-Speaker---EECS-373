@@ -9,22 +9,37 @@ void set_servo_degrees (XMC_CCU4_MODULE_t * module , XMC_CCU4_SLICE_t *ccu4_slic
 };
 
 void servo_ex() {
-    while(1) {
-        set_servo_degrees(CCU40, CCU40_CC40, XMC_CCU4_SHADOW_TRANSFER_SLICE_0, 0);
-        XMC_Delay(2000);
-        set_servo_degrees(CCU40, CCU40_CC40, XMC_CCU4_SHADOW_TRANSFER_SLICE_0, 45.0);
-        XMC_Delay(500);
-        set_servo_degrees(CCU40, CCU40_CC40, XMC_CCU4_SHADOW_TRANSFER_SLICE_0, 90.0);
-        XMC_Delay(500);
-        set_servo_degrees(CCU40, CCU40_CC40, XMC_CCU4_SHADOW_TRANSFER_SLICE_0, 135.0);
-        XMC_Delay(500);
-        set_servo_degrees(CCU40, CCU40_CC40, XMC_CCU4_SHADOW_TRANSFER_SLICE_0, 180.0);
-        XMC_Delay(2000);
-        set_servo_degrees(CCU40, CCU40_CC40, XMC_CCU4_SHADOW_TRANSFER_SLICE_0, 135.0);
-        XMC_Delay(500);
-        set_servo_degrees(CCU40, CCU40_CC40, XMC_CCU4_SHADOW_TRANSFER_SLICE_0, 90.0);
-        XMC_Delay(500);
-        set_servo_degrees(CCU40, CCU40_CC40, XMC_CCU4_SHADOW_TRANSFER_SLICE_0, 45.0);
-        XMC_Delay(500);
+
+    float SERVO_MIN_DEG  = 10.0;    // stay off the 0 degree end stop
+    float SERVO_MAX_DEG  = 170.0;   // stay off the 180 degree end stop
+    float SERVO_STEP_DEG = 80.0;
+
+    float degrees = SERVO_MIN_DEG;
+    float step = SERVO_STEP_DEG;
+
+    while (1) {
+    //     set_servo_degrees(CCU40, CCU40_CC40, XMC_CCU4_SHADOW_TRANSFER_SLICE_0, degrees);
+    //     XMC_Delay(3000);                 // hold each position for 3 seconds
+
+    //     degrees += step;
+    //     if (degrees >= SERVO_MAX_DEG || degrees <= SERVO_MIN_DEG) {
+    //         step = -step;                // reverse at each end
+    //     }
+        set_servo_degrees(CCU40, CCU40_CC40, XMC_CCU4_SHADOW_TRANSFER_SLICE_0, 10.0);
+        XMC_Delay(1000);
+        // set_servo_degrees(CCU40, CCU40_CC40, XMC_CCU4_SHADOW_TRANSFER_SLICE_0, 45.0);
+        // XMC_Delay(1000);
+        set_servo_degrees(CCU40, CCU40_CC40, XMC_CCU4_SHADOW_TRANSFER_SLICE_0, 100.0);
+        XMC_Delay(1000);
+        // set_servo_degrees(CCU40, CCU40_CC40, XMC_CCU4_SHADOW_TRANSFER_SLICE_0, 135.0);
+        // XMC_Delay(1000);
+        set_servo_degrees(CCU40, CCU40_CC40, XMC_CCU4_SHADOW_TRANSFER_SLICE_0, 170.0);
+        XMC_Delay(1000);
+        set_servo_degrees(CCU40, CCU40_CC40, XMC_CCU4_SHADOW_TRANSFER_SLICE_0, 100.0);
+        XMC_Delay(1000);
+        // set_servo_degrees(CCU40, CCU40_CC40, XMC_CCU4_SHADOW_TRANSFER_SLICE_0, 10.0);
+        // XMC_Delay(1000);
+        // set_servo_degrees(CCU40, CCU40_CC40, XMC_CCU4_SHADOW_TRANSFER_SLICE_0, 45.0);
+        // XMC_Delay(1000);
     }
 }

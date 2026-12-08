@@ -698,14 +698,14 @@ int step_list_files() {
 
 int main(void)
  {
-// cy_rslt_t result;
+cy_rslt_t result;
 
-// /* Initialize the device and board peripherals */
-// result = cybsp_init();
-// if (result != CY_RSLT_SUCCESS)
-// {
-// CY_ASSERT(0);
-// }
+/* Initialize the device and board peripherals */
+result = cybsp_init();
+if (result != CY_RSLT_SUCCESS)
+{
+CY_ASSERT(0);
+}
 
 // // Mount filesystem
 // sd_card_init();
