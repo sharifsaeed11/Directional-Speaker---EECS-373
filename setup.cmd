@@ -25,12 +25,19 @@ echo.
 echo Setup finished.
 where code >nul 2>nul
 if errorlevel 1 goto :nocode
+set "WS="
+for %%F in ("%~dp0speaker\*.code-workspace") do set "WS=%%~F"
+if not defined WS goto :nows
 echo Opening VS Code...
-call code "%~dp0speaker\mtb-example-xmc-empty-app.code-workspace"
+call code "%WS%"
+goto :done
+
+:nows
+echo No .code-workspace file was generated. Open the speaker folder in VS Code.
 goto :done
 
 :nocode
-echo Open speaker\mtb-example-xmc-empty-app.code-workspace in VS Code.
+echo Open the .code-workspace file in the speaker folder in VS Code.
 goto :done
 
 :notools

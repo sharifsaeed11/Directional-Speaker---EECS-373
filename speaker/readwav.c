@@ -34,6 +34,16 @@ void close_wav(){
     f_close(&fil);
 }
 
+void move_to_wav(uint32_t byte_offset){
+    // Move the file pointer to your desired starting position
+    res = f_lseek(&fil, byte_offset);
+    if (res != FR_OK || f_tell(&fil) != byte_offset) {
+        // Handle seek error or offset past end-of-file
+        f_close(&fil);
+        return;
+    }
+}
+
 void read_wav_segment(char* filename, uint32_t byte_offset, uint32_t bytes_to_read, int16_t * audio_buffer) {
     // FIL fil;
     // FRESULT res;
