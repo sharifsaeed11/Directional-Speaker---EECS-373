@@ -11,7 +11,7 @@
 
 // static uint16_t dma_rx_buffer[DMA_BLOCK_SIZE];
 
-static XMC_DMA_CH_CONFIG_t dma_ch3_config =
+XMC_DMA_CH_CONFIG_t dma_ch3_config =
 {
   .enable_interrupt       = true,
   .src_transfer_width     = XMC_DMA_CH_TRANSFER_WIDTH_16,
