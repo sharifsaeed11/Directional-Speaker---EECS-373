@@ -55,6 +55,8 @@
 
 #include "ui.h"
 
+#include "servo.h"
+
 #include "I2S_mic.h"
 
 #define XMC4700_SPEED_HZ 144000000
@@ -740,10 +742,21 @@ int main(void) {
 
     }
 
+    float curr_degrees_x = 90;
+    float curr_degrees_y = 90;
+    float MIN_DEG = 10.0;
+    float MAX_DEG = 170.0;
+
+    int x_val;
+    int y_val;
+    int home;
 
     // Main loop: scroll while nothing is playing, then select and play.
     int select = -1;
     while(1) {
+        XMC_VADC_GROUP_ScanTriggerConversion(VADC_G0);
+        XMC_VADC_GROUP_ScanTriggerConversion(VADC_G2);
+     
         sampling = switch_read(&vol_encoder);
         if(get_active_file() == -1) {
             ui_scroll(&encoder);
@@ -752,6 +765,31 @@ int main(void) {
         if(select != -1 || sampling) {
             break;
         }
+
+        x_val = XMC_VADC_GROUP_GetResult(VADC_G0, 0);
+        y_val = XMC_VADC_GROUP_GetResult(VADC_G2, 0);
+        home  = XMC_GPIO_GetInput(XMC_GPIO_PORT1, 0);
+
+        if (!home) {
+               curr_degrees_x = 90;
+               curr_degrees_y = 90;
+               set_servo_degrees(CCU40, CCU40_CC40, XMC_CCU4_SHADOW_TRANSFER_SLICE_0, curr_degrees_x);
+               set_servo_degrees(CCU40, CCU40_CC41, XMC_CCU4_SHADOW_TRANSFER_SLICE_1, curr_degrees_y);
+           } else {
+               if      (x_val > 2750) curr_degrees_x -= 0.25f;
+               else if (x_val < 2600) curr_degrees_x += 0.25f;
+   
+               if      (y_val > 2750) curr_degrees_y -= 0.25f;
+               else if (y_val < 2600) curr_degrees_y += 0.25f;
+   
+               if (curr_degrees_x < MIN_DEG) curr_degrees_x = MIN_DEG;
+               if (curr_degrees_x > MAX_DEG) curr_degrees_x = MAX_DEG;
+               if (curr_degrees_y < MIN_DEG) curr_degrees_y = 90.0;
+               if (curr_degrees_y > MAX_DEG) curr_degrees_y = MAX_DEG;
+   
+               set_servo_degrees(CCU40, CCU40_CC40, XMC_CCU4_SHADOW_TRANSFER_SLICE_0, curr_degrees_x);
+               set_servo_degrees(CCU40, CCU40_CC41, XMC_CCU4_SHADOW_TRANSFER_SLICE_1, curr_degrees_y);
+           }
     }
 
 
