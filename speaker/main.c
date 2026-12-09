@@ -53,9 +53,9 @@
 #include "sd_card.h"
 #include "ff.h"
 
-#include "ui.h"
-
 #include "servo.h"
+
+#include "ui.h"
 
 #include "I2S_mic.h"
 
@@ -742,6 +742,9 @@ int main(void) {
 
     }
 
+
+    // Main loop: scroll while nothing is playing, then select and play.
+    
     float curr_degrees_x = 90;
     float curr_degrees_y = 90;
     float MIN_DEG = 10.0;
@@ -768,13 +771,13 @@ int main(void) {
 
         x_val = XMC_VADC_GROUP_GetResult(VADC_G0, 0);
         y_val = XMC_VADC_GROUP_GetResult(VADC_G2, 0);
-        home  = XMC_GPIO_GetInput(XMC_GPIO_PORT1, 0);
+        home  = XMC_GPIO_GetInput(XMC_GPIO_PORT1, 9);
 
         if (!home) {
                curr_degrees_x = 90;
                curr_degrees_y = 90;
-               set_servo_degrees(CCU40, CCU40_CC40, XMC_CCU4_SHADOW_TRANSFER_SLICE_0, curr_degrees_x);
-               set_servo_degrees(CCU40, CCU40_CC41, XMC_CCU4_SHADOW_TRANSFER_SLICE_1, curr_degrees_y);
+               set_servo_degrees(CCU40, CCU40_CC42, XMC_CCU4_SHADOW_TRANSFER_SLICE_2, curr_degrees_x);
+               set_servo_degrees(CCU40, CCU40_CC43, XMC_CCU4_SHADOW_TRANSFER_SLICE_3, curr_degrees_y);
            } else {
                if      (x_val > 2750) curr_degrees_x -= 0.25f;
                else if (x_val < 2600) curr_degrees_x += 0.25f;
@@ -787,10 +790,12 @@ int main(void) {
                if (curr_degrees_y < MIN_DEG) curr_degrees_y = 90.0;
                if (curr_degrees_y > MAX_DEG) curr_degrees_y = MAX_DEG;
    
-               set_servo_degrees(CCU40, CCU40_CC40, XMC_CCU4_SHADOW_TRANSFER_SLICE_0, curr_degrees_x);
-               set_servo_degrees(CCU40, CCU40_CC41, XMC_CCU4_SHADOW_TRANSFER_SLICE_1, curr_degrees_y);
+               set_servo_degrees(CCU40, CCU40_CC42, XMC_CCU4_SHADOW_TRANSFER_SLICE_2, curr_degrees_x);
+               set_servo_degrees(CCU40, CCU40_CC43, XMC_CCU4_SHADOW_TRANSFER_SLICE_3, curr_degrees_y);
            }
     }
+
+
 
 
     // filename = "vaudeville-villain.wav";
