@@ -673,10 +673,14 @@ int main(void) {
 
         while (XMC_DMA_CH_IsEnabled(DMA_CH0_HW, CCU4_DMA_CH0) || XMC_DMA_CH_IsEnabled(DMA_CH2_HW, SOURCE_DMA_CH2)){}
 
+        sampling = false;   // Cleared only after the DMA has fully stopped
         stop_audio = false;
 
         // Main loop: scroll while nothing is playing, then select and play.
+        bool aux_requested = false;
+        bool vol_was_pressed = switch_read(&vol_encoder);   // ignore a click already in progress
         int select = -1;
+
         while(1) {
             if(get_active_file() == -1) {
                 ui_scroll(&encoder);
@@ -685,17 +689,24 @@ int main(void) {
             if(select != -1) {
                 break;
             }
+
+            bool vol_pressed = switch_read(&vol_encoder);
+            if (vol_pressed && !vol_was_pressed) {          // new click -> aux
+                aux_requested = true;
+                break;
+            }
+            vol_was_pressed = vol_pressed;
+        }
+        sampling = aux_requested;
+
+        if (!sampling) {
+            filename = list_files[select];
+            source_index = 0;
+            source_size = wav_get_size(filename);
+            open_wav(filename, WAV_HEADER_OFFSET);
         }
 
-        filename = list_files[select];
-        source_index = 0;
-        source_size = wav_get_size(filename);
-
-        open_wav(filename, WAV_HEADER_OFFSET);
-
         loop = true;
-
-        sampling = switch_read(&vol_encoder);
 
         buffer_to_load = 0;
 
@@ -720,8 +731,7 @@ int main(void) {
 
         if (sampling) {
             ui_play_aux(&vol_encoder);
-            stop_audio = true;      // set first so the ISR takes the stop branch
-            sampling = false;       // then switch back to SD mode
+            stop_audio = true;      // ISR takes the stop branch; sampling is cleared at the top of the loop
         } else {
             ui_play(&encoder, &vol_encoder);
             stop_audio = (get_active_file() == -1);

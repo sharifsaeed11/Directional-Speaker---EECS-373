@@ -484,9 +484,20 @@ int get_active_file(){
 void ui_play_aux(Encoder * vol_encoder) {
     draw_aux_screen();                      // draw once, not every loop
 
-    while (switch_read(vol_encoder)) {      // stay while the switch is still "aux"
+    int was_pressed = switch_read(vol_encoder);     // ignore the click that started aux
+
+    while (1) {
         ui_volume(vol_encoder, 0);
         delay_ms(10);                       // same cadence as ui_play
+
+        int pressed = switch_read(vol_encoder);
+        if (pressed && !was_pressed) break;         // new click -> leave aux
+        was_pressed = pressed;
+    }
+
+    // Wait (up to ~1 s) for release so the menu doesn't see the same click.
+    for (int i = 0; i < 100 && switch_read(vol_encoder); i++) {
+        delay_ms(10);
     }
 
     active_file = -1;                       // back to the list screen
