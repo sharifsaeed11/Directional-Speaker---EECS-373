@@ -701,6 +701,7 @@ int main(void) {
             }
             vol_was_pressed = vol_pressed;
             check_joystick();
+            delay_ms(10);
         }
         sampling = aux_requested;
 
