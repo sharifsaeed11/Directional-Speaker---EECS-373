@@ -81,3 +81,5 @@ void load_times(const int times[MAX_FILES]); // in seconds
 void ui_ex();
 
 int get_active_file();
+
+void ui_play_aux(Encoder * vol_encoder);
