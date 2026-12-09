@@ -2,6 +2,9 @@
 #include "cybsp.h"
 #include "cy_utils.h"
 
+extern volatile float curr_degrees_x;
+extern volatile float curr_degrees_y;
+
 // The servo only goes between 0 and 180 degrees. Don't pass in anything else!
 void set_servo_degrees (XMC_CCU4_MODULE_t * module , XMC_CCU4_SLICE_t *ccu4_slice, const uint32_t shadow_transfer_mask, float degrees) {
     if (degrees < -1 || degrees > 181) return;
@@ -9,6 +12,36 @@ void set_servo_degrees (XMC_CCU4_MODULE_t * module , XMC_CCU4_SLICE_t *ccu4_slic
     XMC_CCU4_SLICE_SetTimerCompareMatch(ccu4_slice, compare_value);
     XMC_CCU4_EnableShadowTransfer(module, shadow_transfer_mask);
 };
+
+void check_joystick () {
+    XMC_VADC_GROUP_ScanTriggerConversion(VADC_G0);
+    XMC_VADC_GROUP_ScanTriggerConversion(VADC_G2);
+
+    int x_val = XMC_VADC_GROUP_GetResult(VADC_G0, 0);
+    int y_val = XMC_VADC_GROUP_GetResult(VADC_G2, 0);
+    int home  = XMC_GPIO_GetInput(XMC_GPIO_PORT1, 9);
+
+        if (!home) {
+            curr_degrees_x = 90;
+            curr_degrees_y = 90;
+            set_servo_degrees(CCU40, CCU40_CC42, XMC_CCU4_SHADOW_TRANSFER_SLICE_2, curr_degrees_x);
+            set_servo_degrees(CCU40, CCU40_CC43, XMC_CCU4_SHADOW_TRANSFER_SLICE_3, curr_degrees_y);
+        } else {
+            if      (x_val > 2750) curr_degrees_x -= 0.25f;
+            else if (x_val < 2600) curr_degrees_x += 0.25f;
+   
+            if      (y_val > 2750) curr_degrees_y -= 0.25f;
+            else if (y_val < 2600) curr_degrees_y += 0.25f;
+   
+            if (curr_degrees_x < MIN_DEG) curr_degrees_x = MIN_DEG;
+            if (curr_degrees_x > MAX_DEG) curr_degrees_x = MAX_DEG;
+            if (curr_degrees_y < MIN_DEG) curr_degrees_y = 90.0;
+            if (curr_degrees_y > MAX_DEG) curr_degrees_y = MAX_DEG;
+   
+            set_servo_degrees(CCU40, CCU40_CC42, XMC_CCU4_SHADOW_TRANSFER_SLICE_2, curr_degrees_x);
+            set_servo_degrees(CCU40, CCU40_CC43, XMC_CCU4_SHADOW_TRANSFER_SLICE_3, curr_degrees_y);
+        }
+}
 
 // int main(void)
 // {
